@@ -57,7 +57,7 @@
 | PostgreSQL の起動 | Docker Compose(リポジトリ直下の `docker-compose.yml`、イメージ `postgres:17`、データは名前付きボリューム `pgdata` に保存) | `docker compose up -d` で起動できる。PC に直接インストールする方法でも可(接続先は同じ localhost:5432) |
 | バックアップ | `pg_dump`(PostgreSQL の標準ツール) | データベースを、ファイルに書き出せる |
 | バージョン管理 | Git + GitHub | すでに使っている |
-| 開発のときの通信 | Vite の開発サーバーから、Spring Boot の API へ中継する | 画面(例:5173 番)とサーバー(例:8080 番)を、別々に動かしながら開発できる。基本設計で確定する |
+| 開発のときの通信 | Vite の開発サーバーから、Spring Boot の API へ中継する。**加えて、バックエンドに最小限の CORS 設定を入れている**(`backend/.../config/CorsConfig.java`) | 画面(例:5173 番)とサーバー(例:8080 番)を、別々に動かしながら開発できる。中継を使えば、CORS は不要だが、中継を使わず直接呼ぶ場合や、将来の公開に備えて、入れておく。許可するオリジンは、`app.cors.allowed-origins`(環境変数 `CORS_ALLOWED_ORIGINS`)で変えられ、既定は `http://localhost:5173`。許可するメソッドは、今は `GET`(と事前確認の `OPTIONS`)だけで、登録・更新・削除の API を作るときに広げる |
 
 ### 2.4 現在の起動手順(開発用)
 1. リポジトリ直下で、`docker compose up -d` を実行する(PostgreSQL が起動し、`healthy` になるまで待つ)。
