@@ -1,0 +1,33 @@
+/** 優先度(API の値)。 */
+export type Priority = 'HIGH' | 'MEDIUM' | 'LOW'
+
+/** 優先度の絞り込み。ALL は、絞り込まない。 */
+export type PriorityFilter = Priority | 'ALL'
+
+/** ボードの列(GET /api/columns)。 */
+export interface Column {
+  id: number
+  title: string
+  position: number
+}
+
+/** タスク(GET /api/tasks)。description と dueDate は、未設定のとき null。 */
+export interface Task {
+  id: number
+  title: string
+  description: string | null
+  priority: Priority
+  columnId: number
+  columnTitle: string
+  position: number
+  dueDate: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** 優先度の表示名。 */
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  HIGH: '高',
+  MEDIUM: '中',
+  LOW: '低',
+}

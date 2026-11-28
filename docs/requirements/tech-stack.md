@@ -35,7 +35,7 @@
 | 状態管理 | React 標準(useState / useReducer) | 1画面のアプリなので、追加のライブラリは不要 |
 | API 通信 | ブラウザ標準の `fetch` | 追加のライブラリが不要 |
 | テスト | Vitest + React Testing Library | Vite と相性がよく、設定が少ない |
-| コードの品質 | ESLint + Prettier | 書き方の誤りと、体裁のばらつきを、自動で検出・整える |
+| コードの品質 | **oxlint** + Prettier(当初案は ESLint + Prettier) | 書き方の誤りと、体裁のばらつきを、自動で検出・整える。oxlint は ESLint と同じ役割の、高速な道具で、現在の Vite のひな形(React + TypeScript)が標準で採用しているため、そのまま使う |
 
 ### 2.2 サーバー(Java・Spring Boot 側)
 | 区分 | 採用 | 選んだ理由 |
@@ -63,8 +63,16 @@
 1. リポジトリ直下で、`docker compose up -d` を実行する(PostgreSQL が起動し、`healthy` になるまで待つ)。
 2. `backend/` で、`./gradlew bootRun` を実行する(サーバーが起動し、Flyway が未適用のテーブル定義を適用する)。
    - 動作確認用のテストデータを入れるときは、`./gradlew bootRun --args='--spring.profiles.active=dev'` で起動する(`dev` プロファイル。タスクが空のときだけ、12 件が入る)。通常の起動では、入らない。
-   - API の確認方法は、[タスク API](../api/tasks.md) を参照する。
-3. 止めるときは、サーバーを終了し、`docker compose down` を実行する(データは `pgdata` に残る)。
+   - API の確認方法は、[タスク API](../api/tasks.md)、[列 API](../api/columns.md) を参照する。
+3. 画面(React)を起動する。`frontend/` で、次を実行し、ブラウザで `http://localhost:5173` を開く(バックエンドを、先に起動しておく。`/api` への通信は、Vite が 8080 番へ中継する)。
+   ```
+   cd frontend
+   npm install      # 最初の 1 回と、ライブラリを足したときだけ
+   npm run dev
+   ```
+   - テスト: `npm run test`、コードの検査: `npm run lint`、書式の確認: `npm run format:check`、ビルド: `npm run build`。
+   - Windows では、Git Bash ではなく、**PowerShell** で実行する(Git Bash だと、パスの表記の違いで、テストが動かないことがある)。
+4. 止めるときは、画面とサーバーを終了し(`Ctrl + C`)、`docker compose down` を実行する(データは `pgdata` に残る)。
 
 ※ README への記載は、まだ行っていない([非機能要件](non-functional.md) の R-2 を参照)。
 
