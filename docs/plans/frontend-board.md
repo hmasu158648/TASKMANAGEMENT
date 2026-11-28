@@ -32,7 +32,7 @@ React の環境を作り、**検索・絞り込みの結果が、ボード画面
 
 ### PR 2: フロントエンド(React)
 1. **環境の作成**: `frontend/` に、Vite の React + TypeScript のひな形。Tailwind CSS、ESLint、Prettier、Vitest + React Testing Library。`.gitignore`(`node_modules/`、`dist/` など。今は、`.gitignore` がない。`docs/plans/` は除外しない)。
-2. **API の中継**: `vite.config.ts` で、`/api` を `http://localhost:8080` へ中継する(バックエンドの CORS 設定は不要)。
+2. **API の中継**: `vite.config.ts` で、`/api` を `http://localhost:8080` へ中継する(中継を使えば、CORS は不要)。加えて、備えとして、最小限の CORS をバックエンドに入れた([cors-config.md](cors-config.md)、イシュー #18)。
 3. **型と通信**: `src/types.ts`(`Task`、`Column`、`Priority`)、`src/api.ts`(`fetchColumns()`、`fetchTasks({ q, priority })`)。
 4. **画面**([画面仕様](../requirements/screens.md)の構成): `App.tsx`(状態を持つ)、`Header`(検索ボックス。入力が止まってから、約 300ms で API を呼ぶ。優先度の絞り込み)、`Board` / `Column` / `Card`(列名、カード数、タイトル・優先度・期限)。
    状態ごとの表示: 「カードがありません」、「該当するカードはありません」、期限切れの強調(F-05)、「サーバーに接続できません」。

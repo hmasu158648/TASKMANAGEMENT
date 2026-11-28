@@ -13,3 +13,9 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+
+# CORS: 画面(別のオリジン)から API を直接呼ぶことを許可するオリジン。カンマ区切りで複数指定できる。
+# 環境変数 CORS_ALLOWED_ORIGINS で上書きできる。
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

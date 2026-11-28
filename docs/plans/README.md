@@ -8,6 +8,7 @@
 |---|---|---|---|
 | [Postgres(Docker)の用意とバックエンドの DB 接続](postgres-docker-setup.md) | (記録なし) | 完了 | Docker Compose で PostgreSQL 17 を起動し、バックエンドから接続できるようにした |
 | [タスクの読み取り API とテストデータ](task-read-api.md) | #10 / PR #11 | 完了 | 一覧・検索・詳細の API、`dev` プロファイルのテストデータ 12 件、自動テスト 13 件 |
+| [最小限の CORS 設定](cors-config.md) | #18 | 進行中 | 画面(localhost:5173)から API を直接呼んでも動くよう、GET だけを許可する CORS 設定を追加する(中継とは別に、備えとして) |
 | [フロントエンドのボード表示](frontend-board.md) | #14(PR 0)ほか | 進行中 | React の環境を作り、検索・優先度の絞り込みの結果を、ボードに表示する。PR を 3 つに分けて進める |
 
 ## 書き方のルール
