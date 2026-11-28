@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| イシュー | PR 0: #14(PR #15)/ PR 1: #20 / PR 2: 作成時に追記する |
+| イシュー | PR 0: #14(PR #15)/ PR 1: #20(PR #21)/ PR 2: #22 |
 | PR | 未作成(順番に作る) |
-| 状態 | 進行中(PR 0 は完了。PR 1 を実装中) |
+| 状態 | 進行中(PR 0・PR 1 は完了。PR 2 は、実装・テスト済みで、PR のマージ待ち) |
 
 ## 背景
 バックエンドに、タスクの読み取り API(一覧・検索・詳細。[task-read-api.md](task-read-api.md))ができた。しかし、画面(React)は、まだない(`prototype/` に、HTML の試作があるだけ)。
@@ -22,7 +22,7 @@ React の環境を作り、**検索・絞り込みの結果が、ボード画面
 |---|---|---|
 | PR 0 | `docs/plans/` に、プランと索引を追加し、CLAUDE.md に運用ルールを追記する | `docs/#14-plans-index` |
 | PR 1 | 列の一覧 API(`GET /api/columns`)を追加する | `feature/#20-column-list-api` |
-| PR 2 | React の環境を作り、検索・優先度の絞り込みの結果を、ボードに表示する | `feature/#番号-frontend-board` |
+| PR 2 | React の環境を作り、検索・優先度の絞り込みの結果を、ボードに表示する | `feature/#22-frontend-board` |
 
 ### PR 1: 列の一覧 API(バックエンド)
 - `ColumnController`(`GET /api/columns`)。列の並び順(`position`)で返す。返す項目は、`id`、`title`、`position`(`sortMode` は、F-42 の段階で追加する)。
@@ -57,5 +57,10 @@ React の環境を作り、**検索・絞り込みの結果が、ボード画面
 
 ## 進捗
 - PR 0: 完了(#14、PR #15)。あわせて、`.gitignore`(#16、PR #17)と、最小限の CORS([cors-config.md](cors-config.md)、#18、PR #19)も、完了。
-- PR 1: 実装・自動テスト済み(イシュー #20)。`ColumnController` / `ColumnService` / `ColumnResponse` を追加。`docs/api/columns.md` を追加。PR のマージ待ち。
-- PR 2: 未着手。`.gitignore` は、PR #17 で作成済みのため、PR 2 では、`node_modules/` と `dist/` の追記だけでよい。
+- PR 1: 完了(#20、PR #21)。`GET /api/columns`(`ColumnController` / `ColumnService` / `ColumnResponse`)、`docs/api/columns.md`。実際のサーバーでの `curl` 確認も済み。
+- PR 2: 実装・自動テスト済み(イシュー #22)。PR のマージ待ち。
+  - `frontend/`: Vite 8 + React 19 + TypeScript 7 + Tailwind CSS 4。`/api` は、Vite が 8080 へ中継する。
+  - 画面: `Header`(検索・優先度)、`Board` / `Column` / `Card`、`App`(入力が止まって 300ms 後に API を呼ぶ。古い結果は捨てる)。
+  - 確認: `npm run test`(16 件)、`npm run lint`、`npm run build` が成功。
+  - 決定・わかったこと: ① 品質の道具は、ひな形の標準の **oxlint** を採用(当初案は ESLint)。② `.gitignore` は、ひな形の `frontend/.gitignore`(`node_modules`、`dist`)があるため、ルートへの追記は不要だった。③ **Windows では、`npm run test` を Git Bash ではなく PowerShell で実行する**(Git Bash だと、パスの表記の違いで、Vitest が動かない)。④ ひな形の `src/App.css` と `src/assets/` は、使わない(削除は、`rm` が禁止のため、ユーザーが行う)。
+  - 未確認: ブラウザでの表示(`http://localhost:5173`)。ユーザーの確認待ち。
