@@ -6,6 +6,11 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    // ポートは 5173 に固定する。使用中のとき、Vite は、通常、黙って別のポート(5174 など)に移るが、
+    // それだと、バックエンドの CORS の許可(localhost:5173)などと合わなくなる。strictPort: true で、
+    // 使用中なら、移らずに、エラーで止まる。そのときは、使用中のプロセスを止めてから、起動し直す。
+    port: 5173,
+    strictPort: true,
     // 開発のとき、/api への通信を、Spring Boot(8080)へ中継する。
     // ブラウザからは、同じ場所(5173)への通信に見えるので、CORS の問題が起きない。
     proxy: {

@@ -68,6 +68,26 @@ API の仕様、DB の設計、画面との連携など、**設計に関わる�
 - 秘密情報(パスワード、トークン、`.env`)は、コミットしない。
 - PR とイシューも、日本語で書く。
 
+## 8. 開発サーバーのポート(固定)
+
+動作確認のために、サーバーを起動するときの決まりです。手順は、スキル `start-servers`(`.claude/skills/start-servers/SKILL.md`)に書いてあります。
+
+| 対象 | ポート |
+|---|---|
+| データベース(PostgreSQL) | **5432** |
+| バックエンド(Spring Boot) | **8080** |
+| フロントエンド(Vite) | **5173** |
+
+- **必ず、この既定のポートで起動する。別のポートで、一時的に起動しない。** 画面の通信(Vite の中継は 8080、バックエンドの CORS の許可は 5173)が、この番号を前提にしており、別のポートだと動かなくなるため。
+- ポートが競合したときは、別のポートに逃げず、**使用中のプロセスを確認して、止めてから、既定のポートで起動する**。
+  - 相手が、このプロジェクトのサーバーなら、止めて、起動し直す。このプロジェクトと関係のないプロセスは、止める前に、ユーザーに伝えて、確認する。
+  - Docker のデータベース(5432 を使う `wslrelay.exe` など)は、止めない。
+  - 止めるコマンド(`Stop-Process`、`taskkill`、`kill`)は、3 章の拒否リストにあり、回避しない。ユーザーに、止める相手(ポート・PID・名前)を伝えて、止めてもらう。ユーザーが、拒否リストの変更を指示したときだけ、自分で止めてよい。
+- 別のポートを指定するコマンド(`--server.port=…`、`SERVER_PORT=…`、`--port …`、`--strictPort=false`)は、使わない。`.claude/hooks/guard-port.js` が、実行前に止める。
+- 起動したら、ログで、既定のポートで動いていることを確認する(別のポートが出ていたら、失敗とみなす)。
+- 設定でも、固定している: `frontend/vite.config.ts`(`port: 5173`、`strictPort: true`)、`backend/src/main/resources/application.yml`(`server.port: 8080`)。
+- `npm` の実行(テスト・起動)は、Git Bash ではなく、PowerShell で行う(Git Bash だと、パスの表記の違いで、Vitest が動かない)。
+
 ## 関連文書
 - 人が読む用の説明: [docs/development-workflow.md](docs/development-workflow.md)
 - 要件定義書: [docs/requirements/requirements.md](docs/requirements/requirements.md)
