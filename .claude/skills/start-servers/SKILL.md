@@ -39,4 +39,6 @@ description: このプロジェクトの開発サーバー(データベース・
 ## 補足
 - Git Bash では、Vitest(テスト)が動かないため、`npm` の実行は、PowerShell で行う(`docs/requirements/tech-stack.md` の 2.4)。
 - `./gradlew bootRun` は、サーバーを動かし続けるタスクのため、`80% EXECUTING` のまま、終わらない。これは、正常。
-- ルールの正本は、CLAUDE.md の 8 章。
+- このスキルが、ルールの**正本**。CLAUDE.md の 8 章は、要点とこのスキルへの案内だけ。
+- 設定でも、固定している: `frontend/vite.config.ts`(`port: 5173`、`strictPort: true`)、`backend/src/main/resources/application.yml`(`server.port: 8080`)。
+- 別のポートを指定するコマンドは、フック `.claude/hooks/guard-port.js` が、実行前に止める。
