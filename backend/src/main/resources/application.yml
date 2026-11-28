@@ -1,3 +1,8 @@
+# ポートは 8080 に固定する(画面の中継・CORS の許可が、この番号を前提にしているため)。
+# 使用中のとき、Spring Boot は、別のポートに移らず、起動に失敗する。そのときは、使用中のプロセスを止める。
+server:
+  port: 8080
+
 spring:
   application:
     name: taskmanagement
