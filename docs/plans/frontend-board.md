@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| イシュー | PR 0: #14 / PR 1・PR 2: 作成時に追記する |
+| イシュー | PR 0: #14(PR #15)/ PR 1: #20 / PR 2: 作成時に追記する |
 | PR | 未作成(順番に作る) |
-| 状態 | 進行中(PR 0 に着手) |
+| 状態 | 進行中(PR 0 は完了。PR 1 を実装中) |
 
 ## 背景
 バックエンドに、タスクの読み取り API(一覧・検索・詳細。[task-read-api.md](task-read-api.md))ができた。しかし、画面(React)は、まだない(`prototype/` に、HTML の試作があるだけ)。
@@ -21,7 +21,7 @@ React の環境を作り、**検索・絞り込みの結果が、ボード画面
 | 順番 | 内容 | ブランチ(例) |
 |---|---|---|
 | PR 0 | `docs/plans/` に、プランと索引を追加し、CLAUDE.md に運用ルールを追記する | `docs/#14-plans-index` |
-| PR 1 | 列の一覧 API(`GET /api/columns`)を追加する | `feature/#番号-column-list-api` |
+| PR 1 | 列の一覧 API(`GET /api/columns`)を追加する | `feature/#20-column-list-api` |
 | PR 2 | React の環境を作り、検索・優先度の絞り込みの結果を、ボードに表示する | `feature/#番号-frontend-board` |
 
 ### PR 1: 列の一覧 API(バックエンド)
@@ -56,5 +56,6 @@ React の環境を作り、**検索・絞り込みの結果が、ボード画面
 4. `npm run test`、`npm run lint`、`npm run build` が成功する。
 
 ## 進捗
-- PR 0: 着手(イシュー #14)。
-- PR 1、PR 2: 未着手。
+- PR 0: 完了(#14、PR #15)。あわせて、`.gitignore`(#16、PR #17)と、最小限の CORS([cors-config.md](cors-config.md)、#18、PR #19)も、完了。
+- PR 1: 実装・自動テスト済み(イシュー #20)。`ColumnController` / `ColumnService` / `ColumnResponse` を追加。`docs/api/columns.md` を追加。PR のマージ待ち。
+- PR 2: 未着手。`.gitignore` は、PR #17 で作成済みのため、PR 2 では、`node_modules/` と `dist/` の追記だけでよい。
