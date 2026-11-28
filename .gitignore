@@ -1,0 +1,7 @@
+# 個人用の設定(PC のパスなどを含むため、共有しない)
+.claude/settings.local.json
+
+# 秘密情報(パスワードなど。.env.example は、共有してよい)
+.env
+.env.*
+!.env.example
