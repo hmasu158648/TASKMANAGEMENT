@@ -5,3 +5,7 @@
 .env
 .env.*
 !.env.example
+
+# OS が自動で作るファイル
+.DS_Store
+Thumbs.db
