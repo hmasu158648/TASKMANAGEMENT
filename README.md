@@ -28,7 +28,7 @@
 
 | 道具 | 内容 |
 |---|---|
-| Docker(Docker Desktop など) | PostgreSQL を起動するために使う |
+| Docker 29(Docker Desktop など)と Docker Compose v5 | PostgreSQL を起動するために使う |
 | Java 25(JDK) | バックエンドを動かす |
 | Node.js 26(LTS)と npm | フロントエンドを動かす |
 | Git | ソースの管理 |
