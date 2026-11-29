@@ -45,7 +45,7 @@ description: このプロジェクト(タスク管理アプリ)の開発サー�
 
 ## 補足
 - **アプリの 3 つのサーバー以外でも、ポートを使うプログラム**(例: `skill-creator` の結果表示画面は、3117 番を使う)は、起動する前に、使うポート番号をユーザーに伝えて、確認を取る。固定ポート(5432・8080・5173)とは、別のポートで動かす道具なので、アプリには影響しないが、ユーザーが、予期しないポートが開くことに、驚かないようにするため。
-- Git Bash では、Vitest(テスト)が動かないため、`npm` の実行は、PowerShell で行う(`docs/requirements/tech-stack.md` の 2.4)。
+- Git Bash では、Vitest(テスト)が動かないため、`npm` の実行は、PowerShell で行う(`docs/requirements/tech-stack.md` の 2.5)。
 - `./gradlew bootRun` は、サーバーを動かし続けるタスクのため、`80% EXECUTING` のまま、終わらない。これは、正常。
 - このスキルが、ルールの**正本**。CLAUDE.md の 8 章は、要点とこのスキルへの案内だけ。
 - 設定でも、固定している: `frontend/vite.config.ts`(`port: 5173`、`strictPort: true`)、`backend/src/main/resources/application.yml`(`server.port: 8080`)。

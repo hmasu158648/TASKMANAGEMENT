@@ -2,8 +2,8 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.7(下書き) |
-| 更新日 | 2026-11-27 |
+| 版 | 0.8(下書き) |
+| 更新日 | 2026-11-29 |
 | 状態 | レビュー待ち |
 | 上位文書 | [要件定義書](requirements.md) |
 
@@ -59,7 +59,32 @@
 | バージョン管理 | Git + GitHub | すでに使っている |
 | 開発のときの通信 | Vite の開発サーバーから、Spring Boot の API へ中継する。**加えて、バックエンドに最小限の CORS 設定を入れている**(`backend/.../config/CorsConfig.java`) | 画面(例:5173 番)とサーバー(例:8080 番)を、別々に動かしながら開発できる。中継を使えば、CORS は不要だが、中継を使わず直接呼ぶ場合や、将来の公開に備えて、入れておく。許可するオリジンは、`app.cors.allowed-origins`(環境変数 `CORS_ALLOWED_ORIGINS`)で変えられ、既定は `http://localhost:5173`。許可するメソッドは、今は `GET`(と事前確認の `OPTIONS`)だけで、登録・更新・削除の API を作るときに広げる |
 
-### 2.4 現在の起動手順(開発用)
+### 2.4 使用しているバージョン一覧(2026-11-29 時点)
+
+実際の設定ファイル(`backend/build.gradle`、`backend/gradle/wrapper/gradle-wrapper.properties`、`docker-compose.yml`、`frontend/package.json`)と、確認した実行環境の値です。`^` や `~` は、「その版以上の、互換性のある版」を許す書き方で、実際に入っている版は、`frontend/package-lock.json` で固定されています。
+
+| 区分 | 技術 | バージョン | 確認元 |
+|---|---|---|---|
+| サーバー | Java | 25(LTS。実行環境は Temurin 25.0.5.1) | `build.gradle`(`JavaLanguageVersion.of(25)`) |
+| サーバー | Spring Boot | 4.0.7 | `build.gradle` |
+| サーバー | Gradle | 9.9.1 | `gradle-wrapper.properties` |
+| データベース | PostgreSQL | 17(仮採用。[Q5](requirements.md) で講師に確認中) | `docker-compose.yml`(`postgres:17`) |
+| 画面の実行環境 | Node.js | 26.13.1(LTS) | 実行環境(`node -v`)。2026-11-29 に、22.16.0 から更新した |
+| 画面の実行環境 | npm | 11.20.0 | 実行環境(`npm -v`) |
+| 画面 | React / React DOM | 19.3.1(`^19.3.1`) | `package.json` |
+| 画面 | TypeScript | 7.0.2(`~7.0.2`) | `package.json` |
+| 画面 | Vite | 8.4.0(`^8.4.0`) | `package.json` |
+| 画面 | Tailwind CSS | 4.3.5(`^4.3.5`) | `package.json` |
+| 画面のテスト | Vitest | 5.1.2(`^5.1.2`) | `package.json` |
+| 画面のテスト | React Testing Library | 16.3.3(`^16.3.3`) | `package.json` |
+| コードの品質 | oxlint | 1.94.0 以上(`^1.94.0`) | `package.json` |
+| コードの品質 | Prettier | 3.10.1 以上(`^3.10.1`) | `package.json` |
+
+- Spring Data JPA、Hibernate、Flyway などの、サーバー側のライブラリの版は、Spring Boot 4.0.7 が、まとめて管理している(`build.gradle` では、版を個別に指定していない)。
+- ドラッグ&ドロップ(dnd-kit)は、まだ導入していないため、版は未定。
+- 版を上げたときは、この表も更新する。
+
+### 2.5 現在の起動手順(開発用)
 ポートは、**固定**する(データベース 5432、バックエンド 8080、フロントエンド 5173)。競合したときは、別のポートに逃げず、使用中のプロセスを止めて、既定のポートで起動する(ルールは、[CLAUDE.md](../../CLAUDE.md) の 8 章)。
 1. リポジトリ直下で、`docker compose up -d` を実行する(PostgreSQL が起動し、`healthy` になるまで待つ)。
 2. `backend/` で、`./gradlew bootRun` を実行する(サーバーが起動し、Flyway が未適用のテーブル定義を適用する)。
