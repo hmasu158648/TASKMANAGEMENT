@@ -100,7 +100,7 @@
    - Windows では、Git Bash ではなく、**PowerShell** で実行する(Git Bash だと、パスの表記の違いで、テストが動かないことがある)。
 4. 止めるときは、画面とサーバーを終了し(`Ctrl + C`)、`docker compose down` を実行する(データは `pgdata` に残る)。
 
-※ README への記載は、まだ行っていない([非機能要件](non-functional.md) の R-2 を参照)。
+※ 同じ手順を、リポジトリ直下の [README.md](../../README.md) にも書いている([非機能要件](non-functional.md) の R-2)。手順を変えたときは、両方を更新する。
 
 ## 3. 検討した代替案
 
