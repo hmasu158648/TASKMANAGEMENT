@@ -2,9 +2,10 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.7(下書き) |
+| 版 | 0.8(下書き) |
 | 作成日 | 2026-11-26 |
 | 状態 | レビュー待ち(未決事項は 4章を参照) |
+| 変更点(v0.7 → v0.8) | 技術選定に、使用しているバージョンの一覧を追加(Node.js を 26 系に更新したことも反映) |
 | 変更点(v0.6 → v0.7) | データベース環境の構築に合わせて、技術選定を更新(Docker Compose での PostgreSQL 起動、PostgreSQL 17 の仮採用、接続設定、Flyway の運用、起動手順)。列の持ち方(Q6)を決定し、列専用のテーブル(`board_column`)と、それを参照する `Task` を実装 |
 | 変更点(v0.5 → v0.6) | バックエンドの環境構築に合わせて、サーバー側のバージョンを確定(Java 25、Spring Boot 4.0、Gradle 9.9.1) |
 | 変更点(v0.4 → v0.5) | 講師の指定に合わせて技術選定を更新。データベースを MySQL から PostgreSQL に変更し、Next.js を対象外と明記。合わせて、Java・Spring Boot・React に合うツール(Gradle、Tailwind CSS、Spring Data JPA、Flyway、Vite、Vitest など)を選定した |
