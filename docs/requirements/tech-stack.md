@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.8(下書き) |
+| 版 | 0.9(下書き) |
 | 更新日 | 2026-11-29 |
 | 状態 | レビュー待ち |
 | 上位文書 | [要件定義書](requirements.md) |
@@ -69,6 +69,8 @@
 | サーバー | Spring Boot | 4.0.7 | `build.gradle` |
 | サーバー | Gradle | 9.9.1 | `gradle-wrapper.properties` |
 | データベース | PostgreSQL | 17(仮採用。[Q5](requirements.md) で講師に確認中) | `docker-compose.yml`(`postgres:17`) |
+| データベースの実行環境 | Docker | 29.9.3 | 実行環境(`docker --version`) |
+| データベースの実行環境 | Docker Compose | v5.7.1 | 実行環境(`docker compose version`) |
 | 画面の実行環境 | Node.js | 26.13.1(LTS) | 実行環境(`node -v`)。2026-11-29 に、22.16.0 から更新した |
 | 画面の実行環境 | npm | 11.20.0 | 実行環境(`npm -v`) |
 | 画面 | React / React DOM | 19.3.1(`^19.3.1`) | `package.json` |
@@ -82,6 +84,7 @@
 
 - Spring Data JPA、Hibernate、Flyway などの、サーバー側のライブラリの版は、Spring Boot 4.0.7 が、まとめて管理している(`build.gradle` では、版を個別に指定していない)。
 - ドラッグ&ドロップ(dnd-kit)は、まだ導入していないため、版は未定。
+- `docker-compose.yml` には、古い書き方の `version:` の行を書いていない(今の Docker Compose では不要)。
 - 版を上げたときは、この表も更新する。
 
 ### 2.5 現在の起動手順(開発用)
