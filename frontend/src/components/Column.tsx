@@ -14,7 +14,7 @@ interface Props {
   onCreated: () => void
 }
 
-/** 列 1 つ。列名・カード数・カードの一覧と、「＋カードを追加」を表示する。 */
+/** 列 1 つ。列名・カード数・カードの一覧と、「＋タスク追加」を表示する。 */
 export function Column({ column, tasks, filtering, today, onCreated }: Props) {
   const [adding, setAdding] = useState(false)
 
@@ -42,7 +42,7 @@ export function Column({ column, tasks, filtering, today, onCreated }: Props) {
         onClick={() => setAdding(true)}
         className="mt-2 w-full rounded px-2 py-1.5 text-left text-gray-700 hover:bg-slate-300"
       >
-        ＋カードを追加
+        ＋タスク追加
       </button>
       {adding && (
         <CardFormDialog

@@ -70,7 +70,7 @@ describe('App', () => {
     await waitFor(() => expect(taskUrls(fetchMock)).toContain('/api/tasks?priority=HIGH'))
   })
 
-  it('列の「＋カードを追加」から登録すると、一覧を取得し直して、新しいカードを表示する', async () => {
+  it('列の「＋タスク追加」から登録すると、一覧を取得し直して、新しいカードを表示する', async () => {
     const created = makeTask({ id: 300, title: '新しく登録したカード', columnId: 2 })
     let registered = false
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
@@ -91,7 +91,7 @@ describe('App', () => {
     expect(screen.queryByText('新しく登録したカード')).not.toBeInTheDocument()
 
     const column = screen.getByRole('region', { name: '進行中' })
-    await user.click(within(column).getByRole('button', { name: '＋カードを追加' }))
+    await user.click(within(column).getByRole('button', { name: '＋タスク追加' }))
     // 検索ボックス(タイトルで検索)と区別するため、ダイアログの中で探す
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByLabelText(/タイトル/), '新しく登録したカード')
