@@ -20,9 +20,13 @@ export function Column({ column, tasks, filtering, today, onCreated }: Props) {
 
   return (
     <section aria-label={column.title} className="w-72 shrink-0 rounded-md bg-slate-200 p-2">
-      <header className="mb-2 flex items-center gap-1">
-        <h2 className="m-0 flex-1 text-[15px] font-bold">{column.title}</h2>
-        <span className="text-xs text-gray-600" aria-label="カード数">
+      <header className="mb-2 flex items-center gap-2">
+        <h2 className="m-0 text-[15px] font-bold">{column.title}</h2>
+        {/* タスク数。丸いバッジにして、列名の右隣に置く */}
+        <span
+          className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-500 px-1.5 text-xs font-bold text-white"
+          aria-label="カード数"
+        >
           {tasks.length}
         </span>
       </header>
