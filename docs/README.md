@@ -14,8 +14,17 @@
 | 6 | [非機能要件とリスク](requirements/non-functional.md) | 性能・環境・セキュリティなど |
 | 7 | [技術選定](requirements/tech-stack.md) | 使う技術と、その理由 |
 
+## API 仕様(How:どう作るか)
+
+実装した API の仕様です(`docs/api/`)。
+
+| 文書 | 内容 |
+|---|---|
+| [タスク API](api/tasks.md) | タスクの一覧・検索・詳細(GET)、登録(POST)、更新(PUT)、並べ替え(PATCH) |
+| [列 API](api/columns.md) | 列の一覧(GET)、列ごとの並び順の選択の更新(PATCH) |
+
 ## 基本設計(How:どう作るか)
-これから作成します(`docs/design/`)。予定:詳細ER図・テーブル定義(`database.md`)、API 仕様(`api.md`)、バリデーションルール(`validation.md`)。
+これから作成します(`docs/design/`)。予定:詳細ER図・テーブル定義(`database.md`)、バリデーションルール(`validation.md`)。API 仕様は、上の `docs/api/` にあります。
 
 ## 作業の計画(Plans)
 作業ごとの計画と進み具合は、[プラン一覧](plans/README.md)にあります。新しい作業を始める前に、読んでください。
