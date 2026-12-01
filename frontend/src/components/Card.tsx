@@ -14,6 +14,8 @@ interface Props {
   today?: string
   /** カードを開く(クリックされた)とき。詳細ダイアログを開くために使う。 */
   onOpen?: (task: Task) => void
+  /** ドラッグ中の、「ここに入ります」の横線。before: このカードの上の縁、after: 下の縁に、線を引く。 */
+  marker?: 'before' | 'after' | null
   /** 削除ボタン(×)が押されたとき。確認ダイアログを開くために使う。指定しないと、ボタンを表示しない。 */
   onDelete?: (task: Task) => void
   /** ドラッグ&ドロップ用(SortableCard が渡す)。カードの外側の要素への参照と、動きの見た目。 */
@@ -36,6 +38,7 @@ export function Card({
   today = todayString(),
   onOpen,
   onDelete,
+  marker = null,
   innerRef,
   style,
   dragging = false,
@@ -67,6 +70,16 @@ export function Card({
           )}
         </span>
       </button>
+      {/* 入る場所の横線。カードとカードの間(すき間 8px)の、まん中に、重ねて描く(レイアウトは、動かさない) */}
+      {marker !== null && (
+        <span
+          aria-hidden="true"
+          data-testid="insertion-line"
+          className={`pointer-events-none absolute inset-x-0 h-[3px] rounded-full bg-[#2f4a7a] ${
+            marker === 'before' ? '-top-[5.5px]' : '-bottom-[5.5px]'
+          }`}
+        />
+      )}
       {onDelete && (
         <button
           type="button"

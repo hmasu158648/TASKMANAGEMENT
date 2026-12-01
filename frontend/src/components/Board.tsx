@@ -8,14 +8,24 @@ import {
   useSensor,
   useSensors,
   type Announcements,
+  type Active,
   type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type Over,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
-import { parseDragId, resolveDrop, type DropOver, type MoveTarget } from '../dnd'
+import {
+  insertionMarker,
+  parseDragId,
+  resolveDrop,
+  type DropOver,
+  type InsertionMarker,
+  type MoveTarget,
+} from '../dnd'
 import type { Column as ColumnData, SortMode, Task } from '../types'
 import { Card } from './Card'
 import { Column } from './Column'
@@ -90,6 +100,10 @@ export function Board({
 }: Props) {
   const [activeTask, setActiveTask] = useState<Task | null>(null)
   const [overColumnId, setOverColumnId] = useState<number | null>(null)
+  // ドラッグ中の、「ここに入ります」の横線の位置(入る場所がない・線を出さないときは、null)
+  const [marker, setMarker] = useState<InsertionMarker | null>(null)
+  // 優先度順・期限順の列は、列の中での並び替えを無視し、ドロップしたカードは、手動の並びの末尾に入る(F-42)
+  const sortedColumnIds = new Set(columns.filter((c) => c.sortMode !== 'MANUAL').map((c) => c.id))
 
   const sensors = useSensors(
     // マウス: 5px 動かしたときに、ドラッグが始まる(クリックと区別するため)
@@ -102,8 +116,7 @@ export function Board({
   )
 
   /** ドロップした場所(dnd-kit の over)を、resolveDrop に渡す形にする。 */
-  function toDropOver(event: DragEndEvent): DropOver | null {
-    const { active, over } = event
+  function toDropOver(active: Active, over: Over | null): DropOver | null {
     if (!over) return null
     const parsed = parseDragId(over.id)
     if (!parsed) return null
@@ -131,14 +144,27 @@ export function Board({
     )
   }
 
+  /**
+   * ドラッグ中、動くたびに、横線の位置を更新する。位置は、ドロップしたときの結果(resolveDrop)と、同じ計算で求める。
+   * (onDragOver は、重なるカードが変わったときしか呼ばれず、カードの上半分・下半分の切り替わりを、拾えないため)
+   */
+  function handleDragMove(event: DragMoveEvent) {
+    const dropOver = toDropOver(event.active, event.over)
+    const active = parseDragId(event.active.id)
+    setMarker(
+      dropOver && active?.type === 'task'
+        ? insertionMarker(tasks, active.id, dropOver, sortedColumnIds)
+        : null,
+    )
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     setActiveTask(null)
     setOverColumnId(null)
-    const dropOver = toDropOver(event)
+    setMarker(null)
+    const dropOver = toDropOver(event.active, event.over)
     const active = parseDragId(event.active.id)
     if (!dropOver || active?.type !== 'task') return
-    // 優先度順・期限順の列は、列の中での並び替えを無視し、ほかの列からのドロップは末尾にする(F-42)
-    const sortedColumnIds = new Set(columns.filter((c) => c.sortMode !== 'MANUAL').map((c) => c.id))
     const target = resolveDrop(tasks, active.id, dropOver, sortedColumnIds)
     if (target) onMove?.(active.id, target)
   }
@@ -146,6 +172,7 @@ export function Board({
   function handleDragCancel() {
     setActiveTask(null)
     setOverColumnId(null)
+    setMarker(null)
   }
 
   return (
@@ -154,6 +181,7 @@ export function Board({
       collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
+      onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
       accessibility={{
@@ -178,6 +206,7 @@ export function Board({
             onChangeSort={onChangeSort}
             dragDisabled={filtering}
             highlighted={activeTask !== null && overColumnId === column.id}
+            marker={marker !== null && marker.columnId === column.id ? marker : null}
           />
         ))}
       </div>

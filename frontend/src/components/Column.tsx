@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext } from '@dnd-kit/sortable'
 import { useState } from 'react'
-import { columnDragId, taskDragId } from '../dnd'
+import { columnDragId, taskDragId, type InsertionMarker } from '../dnd'
 import { sortTasks } from '../sort'
 import type { Column as ColumnData, SortMode, Task } from '../types'
 import { SortableCard } from './SortableCard'
@@ -33,6 +33,8 @@ interface Props {
   dragDisabled?: boolean
   /** ドラッグ中のカードが、この列の上にあるとき、列を強調する。 */
   highlighted?: boolean
+  /** ドラッグ中の、「ここに入ります」の横線の位置(この列のもの。なければ、null)。 */
+  marker?: InsertionMarker | null
 }
 
 /**
@@ -53,6 +55,7 @@ export function Column({
   onChangeSort,
   dragDisabled = false,
   highlighted = false,
+  marker = null,
 }: Props) {
   const [adding, setAdding] = useState(false)
   const { setNodeRef } = useDroppable({
@@ -61,7 +64,9 @@ export function Column({
     disabled: dragDisabled,
   })
   const shown = sortTasks(tasks, column.sortMode)
-  const sorted = column.sortMode !== 'MANUAL'
+  /** カードの上か下の縁に、横線を引くとき、そのカードの、線の位置。 */
+  const markerOf = (task: Task): 'before' | 'after' | null =>
+    marker !== null && marker.type !== 'end' && marker.taskId === task.id ? marker.type : null
 
   return (
     <section
@@ -102,14 +107,24 @@ export function Column({
         </div>
       </header>
       {tasks.length === 0 ? (
-        <p className="m-0 py-3 text-center text-xs text-gray-500">
-          {filtering ? '該当するカードはありません' : 'カードがありません'}
-        </p>
+        <>
+          <p className="m-0 py-3 text-center text-xs text-gray-500">
+            {filtering ? '該当するカードはありません' : 'カードがありません'}
+          </p>
+          {/* 空の列へドラッグ中は、入る場所を、横線で示す */}
+          {marker?.type === 'end' && (
+            <div
+              aria-hidden="true"
+              data-testid="insertion-line"
+              className="mb-1 h-[3px] rounded-full bg-[#2f4a7a]"
+            />
+          )}
+        </>
       ) : (
         <SortableContext
           items={shown.map((task) => taskDragId(task.id))}
-          // 並び順が「優先度順」「期限順」の列では、ドラッグ中に、カードを、ずらさない(並び替えは、できないため)
-          strategy={sorted ? () => null : verticalListSortingStrategy}
+          // ドラッグ中に、カードを、ずらさない。入る場所は、横線(marker)で示す(同じ列へも、別の列へも、同じ見た目)
+          strategy={() => null}
         >
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {shown.map((task) => (
@@ -119,6 +134,7 @@ export function Column({
                 today={today}
                 onOpen={onOpenTask}
                 onDelete={onDeleteTask}
+                marker={markerOf(task)}
                 disabled={dragDisabled}
               />
             ))}

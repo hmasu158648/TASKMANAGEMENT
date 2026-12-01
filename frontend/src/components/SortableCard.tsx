@@ -9,12 +9,21 @@ interface Props {
   today?: string
   onOpen?: (task: Task) => void
   onDelete?: (task: Task) => void
+  /** ドラッグ中の、「ここに入ります」の横線(このカードの、上か下)。 */
+  marker?: 'before' | 'after' | null
   /** true のとき、ドラッグできない(検索・絞り込み中)。 */
   disabled?: boolean
 }
 
 /** ドラッグ&ドロップで並べ替えられるカード。dnd-kit の useSortable で、Card に、つかむ機能を足す。 */
-export function SortableCard({ task, today, onOpen, onDelete, disabled = false }: Props) {
+export function SortableCard({
+  task,
+  today,
+  onOpen,
+  onDelete,
+  marker = null,
+  disabled = false,
+}: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: taskDragId(task.id),
     disabled,
@@ -26,6 +35,7 @@ export function SortableCard({ task, today, onOpen, onDelete, disabled = false }
       today={today}
       onOpen={onOpen}
       onDelete={onDelete}
+      marker={marker}
       innerRef={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       dragging={isDragging}
