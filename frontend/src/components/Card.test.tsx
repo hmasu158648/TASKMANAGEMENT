@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import { makeTask } from '../test/fixtures'
 import { Card } from './Card'
 
@@ -25,6 +26,24 @@ describe('Card', () => {
     render(<Card task={task} today="2026-11-28" />)
     expect(screen.getByText('期限 2026-11-28')).not.toHaveClass('text-red-700')
     expect(screen.queryByText(/期限切れ/)).not.toBeInTheDocument()
+  })
+
+  it('クリックすると、そのタスクを渡して、onOpen を呼ぶ', async () => {
+    const onOpen = vi.fn()
+    const task = makeTask({ id: 7, title: '開くカード' })
+    render(<Card task={task} today="2026-11-28" onOpen={onOpen} />)
+    await userEvent.click(screen.getByRole('button', { name: /開くカード/ }))
+    expect(onOpen).toHaveBeenCalledWith(task)
+  })
+
+  it('キーボード(Enter)でも、開ける', async () => {
+    const onOpen = vi.fn()
+    render(
+      <Card task={makeTask({ id: 8, title: 'キーボード' })} today="2026-11-28" onOpen={onOpen} />,
+    )
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+    expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
   it('期限がないときは、期限を表示しない', () => {

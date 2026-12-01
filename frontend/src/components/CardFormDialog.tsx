@@ -1,32 +1,58 @@
-import { useState, type FormEvent } from 'react'
-import { ApiError, createTask } from '../api'
-import { PRIORITY_LABEL, type Priority } from '../types'
+import { useState } from 'react'
+import { ApiError, createTask, updateTask } from '../api'
+import { PRIORITY_LABEL, type Column, type Priority, type Task } from '../types'
 
-interface Props {
-  /** タスクを追加する列。 */
+/** 追加のとき: 追加先の列を指定する。 */
+interface CreateProps {
+  mode: 'create'
   columnId: number
   columnTitle: string
-  /** 閉じる(キャンセル、または、登録の成功のあと)。 */
+}
+
+/** 編集のとき: 編集するタスクと、ステータス(列)の選択肢を指定する。 */
+interface EditProps {
+  mode: 'edit'
+  task: Task
+  columns: Column[]
+}
+
+type Props = (CreateProps | EditProps) & {
+  /** 閉じる(キャンセル、または、保存の成功のあと)。 */
   onClose: () => void
-  /** 登録に成功したとき。ボードの一覧を、取得し直すために使う。 */
-  onCreated: () => void
+  /** 保存に成功したとき。ボードの一覧を、取得し直すために使う。 */
+  onSaved: () => void
 }
 
 const PRIORITIES: Priority[] = ['HIGH', 'MEDIUM', 'LOW']
 const TITLE_MAX = 100
 const DESCRIPTION_MAX = 2000
 
-/** カード入力ダイアログ(追加)。タイトル・説明・優先度・期限を入力して、保存する(F-01, F-04)。 */
-export function CardFormDialog({ columnId, columnTitle, onClose, onCreated }: Props) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [priority, setPriority] = useState<Priority>('MEDIUM')
-  const [dueDate, setDueDate] = useState('')
+/** 日時(ISO 形式)を、画面用の表記にする。読み取り専用の表示に使う。 */
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('ja-JP')
+}
+
+/**
+ * タスクの入力ダイアログ。追加(F-01)と編集(F-02)の、両方に使う。
+ * タイトルが空(空白のみ)のときは、画面で止める(F-04)。
+ * 編集のときは、ステータス(列)も、変えられる。
+ */
+export function CardFormDialog(props: Props) {
+  const { onClose, onSaved } = props
+  const editing = props.mode === 'edit' ? props.task : null
+
+  const [title, setTitle] = useState(editing?.title ?? '')
+  const [description, setDescription] = useState(editing?.description ?? '')
+  const [priority, setPriority] = useState<Priority>(editing?.priority ?? 'MEDIUM')
+  const [dueDate, setDueDate] = useState(editing?.dueDate ?? '')
+  const [columnId, setColumnId] = useState(
+    props.mode === 'edit' ? props.task.columnId : props.columnId,
+  )
   const [titleError, setTitleError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault()
     setFormError(null)
     // タイトルが空(空白だけを含む)なら、サーバーに送らずに止める(F-04)
@@ -37,8 +63,13 @@ export function CardFormDialog({ columnId, columnTitle, onClose, onCreated }: Pr
     setTitleError(null)
     setSaving(true)
     try {
-      await createTask({ title, description, priority, dueDate, columnId })
-      onCreated()
+      const input = { title, description, priority, dueDate, columnId }
+      if (props.mode === 'edit') {
+        await updateTask(props.task.id, input)
+      } else {
+        await createTask(input)
+      }
+      onSaved()
       onClose()
     } catch (e) {
       // 失敗したときは、閉じない(入力した内容を、残す)
@@ -57,6 +88,9 @@ export function CardFormDialog({ columnId, columnTitle, onClose, onCreated }: Pr
     }
   }
 
+  const heading = props.mode === 'edit' ? 'タスクを編集' : 'タスクを追加'
+  const dialogName = props.mode === 'edit' ? 'タスクを編集' : `タスクを追加(${props.columnTitle})`
+
   return (
     <div
       className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4"
@@ -67,13 +101,15 @@ export function CardFormDialog({ columnId, columnTitle, onClose, onCreated }: Pr
       <form
         role="dialog"
         aria-modal="true"
-        aria-label={`タスクを追加(${columnTitle})`}
+        aria-label={dialogName}
         onSubmit={handleSubmit}
         noValidate
         className="flex w-full max-w-md flex-col gap-3 rounded-md bg-white p-4 shadow-lg"
       >
-        <h2 className="m-0 text-base font-bold">タスクを追加</h2>
-        <p className="m-0 text-xs text-gray-600">追加先の列: {columnTitle}</p>
+        <h2 className="m-0 text-base font-bold">{heading}</h2>
+        {props.mode === 'create' && (
+          <p className="m-0 text-xs text-gray-600">追加先の列: {props.columnTitle}</p>
+        )}
 
         <label className="flex flex-col gap-1">
           <span className="font-medium">
@@ -131,6 +167,40 @@ export function CardFormDialog({ columnId, columnTitle, onClose, onCreated }: Pr
             />
           </label>
         </div>
+
+        {props.mode === 'edit' && (
+          <>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">ステータス(列)</span>
+              <select
+                value={columnId}
+                onChange={(e) => setColumnId(Number(e.target.value))}
+                className="rounded border border-gray-300 px-2 py-1.5"
+              >
+                {props.columns.map((column) => (
+                  <option key={column.id} value={column.id}>
+                    {column.title}
+                  </option>
+                ))}
+              </select>
+              {columnId !== props.task.columnId && (
+                <span className="text-xs text-gray-600">
+                  変更すると、移動先の列の末尾に入ります
+                </span>
+              )}
+            </label>
+            <dl className="m-0 flex gap-4 text-xs text-gray-600">
+              <div>
+                <dt className="inline">作成日時: </dt>
+                <dd className="m-0 inline">{formatDateTime(props.task.createdAt)}</dd>
+              </div>
+              <div>
+                <dt className="inline">更新日時: </dt>
+                <dd className="m-0 inline">{formatDateTime(props.task.updatedAt)}</dd>
+              </div>
+            </dl>
+          </>
+        )}
 
         {formError !== null && (
           <p

@@ -62,23 +62,14 @@ export function fetchTasks({ q, priority }: TaskQuery): Promise<Task[]> {
 }
 
 /**
- * タスクを登録する(POST /api/tasks)。成功すると、登録したタスクを返す。
- * 説明と期限は、未入力(空の文字列)のとき、送らない。
+ * 本文つきのリクエスト(POST・PUT)を送り、タスクを受け取る。登録と更新で、共通の処理。
  * 入力が正しくないとき(400)は、kind が validation の ApiError を投げる。
  */
-export async function createTask(input: NewTask): Promise<Task> {
-  const body: Record<string, unknown> = {
-    title: input.title,
-    priority: input.priority,
-    columnId: input.columnId,
-  }
-  if (input.description.trim() !== '') body.description = input.description
-  if (input.dueDate !== '') body.dueDate = input.dueDate
-
+async function sendTask(method: 'POST' | 'PUT', url: string, body: unknown): Promise<Task> {
   let response: Response
   try {
-    response = await fetch('/api/tasks', {
-      method: 'POST',
+    response = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
@@ -100,4 +91,34 @@ export async function createTask(input: NewTask): Promise<Task> {
     throw new ApiError('server', `サーバーがエラーを返しました(${response.status})`)
   }
   return (await response.json()) as Task
+}
+
+/**
+ * タスクを登録する(POST /api/tasks)。成功すると、登録したタスクを返す。
+ * 説明と期限は、未入力(空の文字列)のとき、送らない。
+ */
+export function createTask(input: NewTask): Promise<Task> {
+  const body: Record<string, unknown> = {
+    title: input.title,
+    priority: input.priority,
+    columnId: input.columnId,
+  }
+  if (input.description.trim() !== '') body.description = input.description
+  if (input.dueDate !== '') body.dueDate = input.dueDate
+  return sendTask('POST', '/api/tasks', body)
+}
+
+/**
+ * タスクの内容を更新する(PUT /api/tasks/{id})。PUT は、丸ごと置き換える方式なので、全項目を送る。
+ * 説明と期限は、未入力(空の文字列)のとき、null を送って、空にする。
+ * columnId を変えると、ステータスの変更になる(移動先の列の末尾に入る)。
+ */
+export function updateTask(id: number, input: NewTask): Promise<Task> {
+  return sendTask('PUT', `/api/tasks/${id}`, {
+    title: input.title,
+    description: input.description.trim() === '' ? null : input.description,
+    priority: input.priority,
+    dueDate: input.dueDate === '' ? null : input.dueDate,
+    columnId: input.columnId,
+  })
 }

@@ -110,6 +110,53 @@ describe('App', () => {
     expect(body).toMatchObject({ title: '新しく登録したカード', columnId: 2 })
   })
 
+  it('カードをクリックして、内容とステータスを変えて保存すると、ボードに反映される', async () => {
+    const original = tasks[0] // 「要件定義書のレビュー」(未着手・優先度 高)
+    let saved = false
+    const updated = {
+      ...original,
+      title: '要件定義書のレビュー(済み)',
+      columnId: 3,
+      columnTitle: '完了',
+    }
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === '/api/columns') return Promise.resolve(jsonResponse(columns))
+      if (url === `/api/tasks/${original.id}` && init?.method === 'PUT') {
+        saved = true
+        return Promise.resolve(jsonResponse(updated))
+      }
+      if (url === '/api/tasks') {
+        return Promise.resolve(jsonResponse(saved ? [updated, ...tasks.slice(1)] : tasks))
+      }
+      return Promise.resolve(jsonResponse({}, 404))
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /要件定義書のレビュー/ }))
+
+    // 詳細ダイアログが開き、現在の内容が入っている
+    const dialog = screen.getByRole('dialog', { name: 'タスクを編集' })
+    expect(within(dialog).getByLabelText(/タイトル/)).toHaveValue('要件定義書のレビュー')
+    await user.clear(within(dialog).getByLabelText(/タイトル/))
+    await user.type(within(dialog).getByLabelText(/タイトル/), '要件定義書のレビュー(済み)')
+    await user.selectOptions(within(dialog).getByLabelText(/ステータス/), '3')
+    await user.click(within(dialog).getByRole('button', { name: '保存' }))
+
+    // ダイアログが閉じ、一覧を取得し直して、「完了」の列に、新しいタイトルで出る
+    const done = screen.getByRole('region', { name: '完了' })
+    expect(await within(done).findByText('要件定義書のレビュー(済み)')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const put = fetchMock.mock.calls.find(
+      (c) => (c[1] as RequestInit | undefined)?.method === 'PUT',
+    )!
+    expect(JSON.parse((put[1] as RequestInit).body as string)).toMatchObject({
+      title: '要件定義書のレビュー(済み)',
+      columnId: 3,
+      priority: 'HIGH',
+    })
+  })
+
   it('サーバーに接続できないときは、エラーを表示する', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')))
     render(<App />)
