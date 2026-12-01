@@ -43,14 +43,14 @@ class ColumnControllerTest {
     }
 
     @Test
-    void レスポンスに_id_title_position_だけが含まれる() throws Exception {
+    void レスポンスに_id_title_position_sortMode_が含まれ_sortMode_の初期値は手動() throws Exception {
         BoardColumn saved = columnRepository.save(new BoardColumn(MARK + "列", 1000));
 
         mvc.perform(get("/api/columns"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == " + saved.getId() + ")].title", contains("[test]列")))
                 .andExpect(jsonPath("$[?(@.id == " + saved.getId() + ")].position", contains(1000)))
-                .andExpect(jsonPath("$[?(@.id == " + saved.getId() + ")].sortMode").isEmpty());
+                .andExpect(jsonPath("$[?(@.id == " + saved.getId() + ")].sortMode", contains("MANUAL")));
     }
 
     @Test
