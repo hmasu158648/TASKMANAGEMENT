@@ -16,14 +16,20 @@ describe('sortTasks(列ごとの並び替え。表示だけ)', () => {
     expect(titles(sortTasks([E, C, A, D, B], 'MANUAL'))).toEqual(['A', 'B', 'C', 'D', 'E'])
   })
 
-  it('優先度順: 高 → 中 → 低。同じ優先度の中は、手動の順', () => {
-    // 高: B, D(手動の順)/ 中: C / 低: A, E(手動の順)
-    expect(titles(sortTasks([A, B, C, D, E], 'PRIORITY'))).toEqual(['B', 'D', 'C', 'A', 'E'])
+  it('優先度順: 高 → 中 → 低。同じ優先度の中は、期限が近い順(期限なしは最後)', () => {
+    // 高: D(12-05), B(なし)/ 中: C / 低: A(12-20), E(なし)
+    expect(titles(sortTasks([A, B, C, D, E], 'PRIORITY'))).toEqual(['D', 'B', 'C', 'A', 'E'])
   })
 
-  it('期限順: 近い順。期限なしは最後。同じ期限の中は、手動の順', () => {
-    // 12-05: C, D(手動の順)/ 12-20: A / なし: B, E(手動の順)
-    expect(titles(sortTasks([A, B, C, D, E], 'DUE_DATE'))).toEqual(['C', 'D', 'A', 'B', 'E'])
+  it('優先度も期限も同じなら、手動の順', () => {
+    const x = makeTask({ id: 20, title: 'X', position: 1, priority: 'HIGH', dueDate: '2026-12-05' })
+    const y = makeTask({ id: 21, title: 'Y', position: 0, priority: 'HIGH', dueDate: '2026-12-05' })
+    expect(titles(sortTasks([x, y], 'PRIORITY'))).toEqual(['Y', 'X'])
+  })
+
+  it('期限順: 近い順。期限なしは最後。同じ期限の中は、優先度が高い順', () => {
+    // 12-05: D(高), C(中)/ 12-20: A / なし: B(高), E(低)
+    expect(titles(sortTasks([A, B, C, D, E], 'DUE_DATE'))).toEqual(['D', 'C', 'A', 'B', 'E'])
   })
 
   it('月や年をまたぐ期限も、日付の順になる', () => {
@@ -39,7 +45,7 @@ describe('sortTasks(列ごとの並び替え。表示だけ)', () => {
     const result = sortTasks(input, 'PRIORITY')
     expect(JSON.stringify(input)).toBe(before)
     expect(result).not.toBe(input)
-    expect(result.map((t) => t.position)).toEqual([1, 3, 2, 0, 4]) // 手動の position が、そのまま
+    expect(result.map((t) => t.position)).toEqual([3, 1, 2, 0, 4]) // 手動の position が、そのまま
   })
 
   it('手動に戻すと、元の順番に戻る', () => {
