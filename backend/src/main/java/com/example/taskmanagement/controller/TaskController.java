@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -78,6 +79,16 @@ public class TaskController {
     @PatchMapping("/{id}/move")
     public TaskResponse move(@PathVariable Long id, @Valid @RequestBody MoveTaskRequest request) {
         return taskService.move(id, request);
+    }
+
+    /**
+     * タスクの削除(F-03)。物理削除(データベースから、行そのものを消す)。
+     * 成功すると、204 No Content(本文なし)。見つからなければ、404(2 回目の削除も、404)。
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        taskService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     /** タスクの詳細。見つからなければ、404。 */

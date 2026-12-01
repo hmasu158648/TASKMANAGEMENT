@@ -109,6 +109,21 @@ public class TaskService {
     }
 
     /**
+     * タスクを削除する(F-03, F-30)。物理削除: データベースから、行そのものを消す(元に戻せない)。
+     * 消したあと、同じ列の残りの position を、0 から振り直す(欠番を残さない)。存在しない ID は 404。
+     */
+    @Transactional
+    public void delete(Long id) {
+        Task task = findTask(id);
+        Long columnId = task.getColumn().getId();
+        taskRepository.delete(task);
+
+        List<Task> rest = new ArrayList<>(taskRepository.findByColumnIdOrderByPositionAscIdAsc(columnId));
+        rest.removeIf(t -> t.getId().equals(id));
+        renumber(rest);
+    }
+
+    /**
      * タスクを、移動先の列の、index の位置(0 が先頭)に入れ、影響する列の position を、0 から振り直す。
      * index が範囲外(列のカード数以上)なら、末尾に入れる。
      *
