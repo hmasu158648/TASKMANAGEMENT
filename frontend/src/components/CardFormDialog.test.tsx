@@ -31,7 +31,7 @@ describe('CardFormDialog', () => {
   })
 
   it('入力欄と、追加先の列を表示する(優先度の初期値は、中)', () => {
-    expect(screen.getByRole('dialog', { name: 'カードを追加(進行中)' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'タスクを追加(進行中)' })).toBeInTheDocument()
     expect(screen.getByLabelText(/タイトル/)).toHaveValue('')
     expect(screen.getByLabelText('説明')).toHaveValue('')
     expect(screen.getByLabelText('優先度')).toHaveValue('MEDIUM')

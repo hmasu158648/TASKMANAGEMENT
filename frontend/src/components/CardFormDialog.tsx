@@ -3,7 +3,7 @@ import { ApiError, createTask } from '../api'
 import { PRIORITY_LABEL, type Priority } from '../types'
 
 interface Props {
-  /** カードを追加する列。 */
+  /** タスクを追加する列。 */
   columnId: number
   columnTitle: string
   /** 閉じる(キャンセル、または、登録の成功のあと)。 */
@@ -67,12 +67,12 @@ export function CardFormDialog({ columnId, columnTitle, onClose, onCreated }: Pr
       <form
         role="dialog"
         aria-modal="true"
-        aria-label={`カードを追加(${columnTitle})`}
+        aria-label={`タスクを追加(${columnTitle})`}
         onSubmit={handleSubmit}
         noValidate
         className="flex w-full max-w-md flex-col gap-3 rounded-md bg-white p-4 shadow-lg"
       >
-        <h2 className="m-0 text-base font-bold">カードを追加</h2>
+        <h2 className="m-0 text-base font-bold">タスクを追加</h2>
         <p className="m-0 text-xs text-gray-600">追加先の列: {columnTitle}</p>
 
         <label className="flex flex-col gap-1">
