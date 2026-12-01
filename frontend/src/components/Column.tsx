@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { Column as ColumnData, Task } from '../types'
 import { Card } from './Card'
+import { CardFormDialog } from './CardFormDialog'
 
 interface Props {
   column: ColumnData
@@ -8,10 +10,14 @@ interface Props {
   /** 検索・絞り込み中か(カードがないときの文言を変えるため)。 */
   filtering: boolean
   today?: string
+  /** カードを登録できたとき(ボードの一覧を取得し直すため)。 */
+  onCreated: () => void
 }
 
-/** 列 1 つ。列名・カード数・カードの一覧を表示する。 */
-export function Column({ column, tasks, filtering, today }: Props) {
+/** 列 1 つ。列名・カード数・カードの一覧と、「＋カードを追加」を表示する。 */
+export function Column({ column, tasks, filtering, today, onCreated }: Props) {
+  const [adding, setAdding] = useState(false)
+
   return (
     <section aria-label={column.title} className="w-72 shrink-0 rounded-md bg-slate-200 p-2">
       <header className="mb-2 flex items-center gap-1">
@@ -30,6 +36,21 @@ export function Column({ column, tasks, filtering, today }: Props) {
             <Card key={task.id} task={task} today={today} />
           ))}
         </ul>
+      )}
+      <button
+        type="button"
+        onClick={() => setAdding(true)}
+        className="mt-2 w-full rounded px-2 py-1.5 text-left text-gray-700 hover:bg-slate-300"
+      >
+        ＋カードを追加
+      </button>
+      {adding && (
+        <CardFormDialog
+          columnId={column.id}
+          columnTitle={column.title}
+          onClose={() => setAdding(false)}
+          onCreated={onCreated}
+        />
       )}
     </section>
   )

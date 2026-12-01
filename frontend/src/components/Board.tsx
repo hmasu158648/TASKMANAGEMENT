@@ -6,10 +6,12 @@ interface Props {
   tasks: Task[]
   filtering: boolean
   today?: string
+  /** カードを登録できたとき(一覧を取得し直すため)。 */
+  onCreated: () => void
 }
 
 /** ボード。列を左から右に並べ、タスクを、それぞれの列(columnId)に振り分ける。 */
-export function Board({ columns, tasks, filtering, today }: Props) {
+export function Board({ columns, tasks, filtering, today, onCreated }: Props) {
   return (
     <div className="flex items-start gap-3">
       {columns.map((column) => (
@@ -19,6 +21,7 @@ export function Board({ columns, tasks, filtering, today }: Props) {
           tasks={tasks.filter((task) => task.columnId === column.id)}
           filtering={filtering}
           today={today}
+          onCreated={onCreated}
         />
       ))}
     </div>

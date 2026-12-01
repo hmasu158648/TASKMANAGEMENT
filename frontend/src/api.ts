@@ -1,16 +1,29 @@
-import type { Column, PriorityFilter, Task } from './types'
+import type { Column, NewTask, PriorityFilter, Task } from './types'
+
+/** サーバーが返した、入力エラー 1 件(どの項目が、なぜ)。 */
+export interface FieldError {
+  field: string
+  message: string
+}
 
 /**
  * API の呼び出しの失敗。
  * - network: サーバーに接続できない
- * - server: サーバーが、エラーを返した(200 以外)
+ * - validation: 入力が正しくない(400)。fieldErrors に、項目ごとの理由が入る
+ * - server: サーバーが、そのほかのエラーを返した
  */
 export class ApiError extends Error {
-  readonly kind: 'network' | 'server'
+  readonly kind: 'network' | 'validation' | 'server'
+  readonly fieldErrors: FieldError[]
 
-  constructor(kind: 'network' | 'server', message: string) {
+  constructor(
+    kind: 'network' | 'validation' | 'server',
+    message: string,
+    fieldErrors: FieldError[] = [],
+  ) {
     super(message)
     this.kind = kind
+    this.fieldErrors = fieldErrors
   }
 }
 
@@ -46,4 +59,45 @@ export function fetchTasks({ q, priority }: TaskQuery): Promise<Task[]> {
   if (priority !== 'ALL') params.set('priority', priority)
   const query = params.toString()
   return getJson<Task[]>(query === '' ? '/api/tasks' : `/api/tasks?${query}`)
+}
+
+/**
+ * タスクを登録する(POST /api/tasks)。成功すると、登録したタスクを返す。
+ * 説明と期限は、未入力(空の文字列)のとき、送らない。
+ * 入力が正しくないとき(400)は、kind が validation の ApiError を投げる。
+ */
+export async function createTask(input: NewTask): Promise<Task> {
+  const body: Record<string, unknown> = {
+    title: input.title,
+    priority: input.priority,
+    columnId: input.columnId,
+  }
+  if (input.description.trim() !== '') body.description = input.description
+  if (input.dueDate !== '') body.dueDate = input.dueDate
+
+  let response: Response
+  try {
+    response = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError('network', 'サーバーに接続できません')
+  }
+  if (response.status === 400) {
+    const data = (await response.json().catch(() => null)) as {
+      message?: string
+      errors?: FieldError[]
+    } | null
+    throw new ApiError(
+      'validation',
+      data?.message ?? '入力内容に誤りがあります',
+      data?.errors ?? [],
+    )
+  }
+  if (!response.ok) {
+    throw new ApiError('server', `サーバーがエラーを返しました(${response.status})`)
+  }
+  return (await response.json()) as Task
 }

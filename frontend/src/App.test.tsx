@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { columns, tasks } from './test/fixtures'
+import { columns, makeTask, tasks } from './test/fixtures'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -68,6 +68,46 @@ describe('App', () => {
     await user.selectOptions(screen.getByLabelText('優先度'), 'HIGH')
 
     await waitFor(() => expect(taskUrls(fetchMock)).toContain('/api/tasks?priority=HIGH'))
+  })
+
+  it('列の「＋カードを追加」から登録すると、一覧を取得し直して、新しいカードを表示する', async () => {
+    const created = makeTask({ id: 300, title: '新しく登録したカード', columnId: 2 })
+    let registered = false
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === '/api/columns') return Promise.resolve(jsonResponse(columns))
+      if (url === '/api/tasks' && init?.method === 'POST') {
+        registered = true
+        return Promise.resolve(jsonResponse(created, 201))
+      }
+      if (url === '/api/tasks') {
+        return Promise.resolve(jsonResponse(registered ? [...tasks, created] : tasks))
+      }
+      return Promise.resolve(jsonResponse({}, 404))
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('要件定義書のレビュー')
+    expect(screen.queryByText('新しく登録したカード')).not.toBeInTheDocument()
+
+    const column = screen.getByRole('region', { name: '進行中' })
+    await user.click(within(column).getByRole('button', { name: '＋カードを追加' }))
+    // 検索ボックス(タイトルで検索)と区別するため、ダイアログの中で探す
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText(/タイトル/), '新しく登録したカード')
+    await user.click(within(dialog).getByRole('button', { name: '保存' }))
+
+    // ダイアログが閉じ、一覧を取得し直して、新しいカードが、その列に出る
+    expect(await within(column).findByText('新しく登録したカード')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const body = JSON.parse(
+      (
+        fetchMock.mock.calls.find(
+          (c) => (c[1] as RequestInit | undefined)?.method === 'POST',
+        )![1] as RequestInit
+      ).body as string,
+    )
+    expect(body).toMatchObject({ title: '新しく登録したカード', columnId: 2 })
   })
 
   it('サーバーに接続できないときは、エラーを表示する', async () => {

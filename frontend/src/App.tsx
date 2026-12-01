@@ -21,6 +21,8 @@ export default function App() {
   const [columns, setColumns] = useState<Column[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [error, setError] = useState<string | null>(null)
+  // カードを登録するたびに、1 ずつ増やす。変わると、タスクを取得し直す(最新の内容を表示するため)
+  const [reloadKey, setReloadKey] = useState(0)
 
   // 入力が止まってから、検索語を確定する(1 文字ごとに API を呼ばないため)
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function App() {
     }
   }, [])
 
-  // 検索語・優先度が変わるたびに、タスクを取得し直す(古い結果は、捨てる)
+  // 検索語・優先度が変わるたび、または、カードを登録したあとに、タスクを取得し直す(古い結果は、捨てる)
   useEffect(() => {
     let cancelled = false
     fetchTasks({ q: searchWord, priority })
@@ -58,7 +60,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [searchWord, priority])
+  }, [searchWord, priority, reloadKey])
 
   const filtering = searchWord.trim() !== '' || priority !== 'ALL'
 
@@ -79,7 +81,12 @@ export default function App() {
         </p>
       )}
       <main className="flex-1 overflow-x-auto p-4">
-        <Board columns={columns} tasks={tasks} filtering={filtering} />
+        <Board
+          columns={columns}
+          tasks={tasks}
+          filtering={filtering}
+          onCreated={() => setReloadKey((key) => key + 1)}
+        />
       </main>
     </div>
   )
