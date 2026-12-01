@@ -271,6 +271,149 @@ describe('App', () => {
     })
   })
 
+  describe('タスクの削除(F-03)', () => {
+    const target = tasks[0] // 「要件定義書のレビュー」(id 168)
+
+    /** DELETE の応答を、指定して、モックを作る。成功(204)のあとは、一覧から、そのタスクを外して返す。 */
+    function mockDelete(deleteStatus: number) {
+      let deleted = false
+      fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/columns') return Promise.resolve(jsonResponse(columns))
+        if (url === `/api/tasks/${target.id}` && init?.method === 'DELETE') {
+          if (deleteStatus === 204) deleted = true
+          return Promise.resolve(new Response(null, { status: deleteStatus }))
+        }
+        if (url === '/api/tasks') {
+          return Promise.resolve(jsonResponse(deleted ? tasks.slice(1) : tasks))
+        }
+        return Promise.resolve(jsonResponse({}, 404))
+      })
+    }
+
+    const deleteCalls = () =>
+      fetchMock.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === 'DELETE')
+
+    /** 「要件定義書のレビュー」のカードの「×」を押す。 */
+    async function clickCardDelete(user: ReturnType<typeof userEvent.setup>) {
+      const card = (await screen.findByText('要件定義書のレビュー')).closest('li')!
+      await user.click(within(card).getByRole('button', { name: 'タスクを削除' }))
+    }
+
+    it('カードの「×」を押すと、確認が出て、「キャンセル」では、何も削除されない', async () => {
+      mockDelete(204)
+      const user = userEvent.setup()
+      render(<App />)
+      await clickCardDelete(user)
+
+      const confirm = screen.getByRole('alertdialog', { name: 'タスクの削除の確認' })
+      expect(confirm).toHaveTextContent('要件定義書のレビュー')
+      await user.click(within(confirm).getByRole('button', { name: 'キャンセル' }))
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.getByText('要件定義書のレビュー')).toBeInTheDocument()
+      expect(deleteCalls()).toHaveLength(0)
+    })
+
+    it('「削除する」を押すと、DELETE を送り、カードが消えて、一覧を取得し直す', async () => {
+      mockDelete(204)
+      const user = userEvent.setup()
+      render(<App />)
+      await clickCardDelete(user)
+      await user.click(screen.getByRole('button', { name: '削除する' }))
+
+      await waitFor(() =>
+        expect(screen.queryByText('要件定義書のレビュー')).not.toBeInTheDocument(),
+      )
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(deleteCalls()).toHaveLength(1)
+      expect(String(deleteCalls()[0][0])).toBe('/api/tasks/168')
+      // 最初の取得のあと、削除のあとに、もう一度、取得している
+      expect(taskUrls(fetchMock).filter((u) => u === '/api/tasks')).toHaveLength(2)
+      // ほかのカードは、残っている
+      expect(screen.getByText('レポートを提出する')).toBeInTheDocument()
+    })
+
+    it('カードの「×」は、詳細ダイアログを開かない', async () => {
+      mockDelete(204)
+      const user = userEvent.setup()
+      render(<App />)
+      await clickCardDelete(user)
+      expect(screen.queryByRole('dialog', { name: 'タスクを編集' })).not.toBeInTheDocument()
+    })
+
+    it('詳細ダイアログの「削除」から削除すると、確認のあとに、両方のダイアログが閉じる', async () => {
+      mockDelete(204)
+      const user = userEvent.setup()
+      render(<App />)
+      await user.click(await screen.findByRole('button', { name: /要件定義書のレビュー/ }))
+      const edit = screen.getByRole('dialog', { name: 'タスクを編集' })
+      await user.click(within(edit).getByRole('button', { name: '削除' }))
+
+      // 確認が、詳細ダイアログの上に出る。「キャンセル」では、詳細ダイアログに戻る
+      await user.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'キャンセル' }),
+      )
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: 'タスクを編集' })).toBeInTheDocument()
+      expect(deleteCalls()).toHaveLength(0)
+
+      await user.click(within(edit).getByRole('button', { name: '削除' }))
+      await user.click(screen.getByRole('button', { name: '削除する' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.queryByText('要件定義書のレビュー')).not.toBeInTheDocument(),
+      )
+      expect(deleteCalls()).toHaveLength(1)
+    })
+
+    it('削除に失敗したときは、確認ダイアログにエラーを出し、カードは残る', async () => {
+      mockDelete(500)
+      const user = userEvent.setup()
+      render(<App />)
+      await clickCardDelete(user)
+      await user.click(screen.getByRole('button', { name: '削除する' }))
+
+      const confirm = await screen.findByRole('alertdialog')
+      expect(await within(confirm).findByRole('alert')).toHaveTextContent('削除できませんでした')
+      expect(screen.getByText('要件定義書のレビュー')).toBeInTheDocument()
+    })
+
+    it('すでに削除されていた(404)ときは、確認を閉じて、一覧を取得し直す', async () => {
+      mockDelete(404)
+      const user = userEvent.setup()
+      render(<App />)
+      await clickCardDelete(user)
+      await user.click(screen.getByRole('button', { name: '削除する' }))
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      await waitFor(() =>
+        expect(taskUrls(fetchMock).filter((u) => u === '/api/tasks')).toHaveLength(2),
+      )
+    })
+
+    it('サーバーに接続できないときは、そのように表示する', async () => {
+      fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/columns') return Promise.resolve(jsonResponse(columns))
+        if (init?.method === 'DELETE') return Promise.reject(new TypeError('Failed to fetch'))
+        if (url === '/api/tasks') return Promise.resolve(jsonResponse(tasks))
+        return Promise.resolve(jsonResponse({}, 404))
+      })
+      const user = userEvent.setup()
+      render(<App />)
+      await clickCardDelete(user)
+      await user.click(screen.getByRole('button', { name: '削除する' }))
+
+      const confirm = await screen.findByRole('alertdialog')
+      expect(await within(confirm).findByRole('alert')).toHaveTextContent(
+        'サーバーに接続できません',
+      )
+    })
+  })
+
   it('サーバーに接続できないときは、エラーを表示する', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')))
     render(<App />)

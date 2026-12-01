@@ -50,4 +50,48 @@ describe('Card', () => {
     render(<Card task={makeTask({ id: 1, title: 'メモ', dueDate: null })} today="2026-11-28" />)
     expect(screen.queryByText(/期限/)).not.toBeInTheDocument()
   })
+
+  describe('削除ボタン(F-03)', () => {
+    const task = makeTask({ id: 7, title: '買い物リスト' })
+
+    it('onDelete があるときだけ、「×」(タスクを削除)を表示する', () => {
+      const { rerender } = render(
+        <ul>
+          <Card task={task} />
+        </ul>,
+      )
+      expect(screen.queryByRole('button', { name: 'タスクを削除' })).not.toBeInTheDocument()
+
+      rerender(
+        <ul>
+          <Card task={task} onDelete={() => {}} />
+        </ul>,
+      )
+      expect(screen.getByRole('button', { name: 'タスクを削除' })).toBeInTheDocument()
+    })
+
+    it('「×」を押すと、onDelete にタスクを渡す。カードを開く onOpen は、呼ばない', async () => {
+      const onDelete = vi.fn()
+      const onOpen = vi.fn()
+      render(
+        <ul>
+          <Card task={task} onDelete={onDelete} onOpen={onOpen} />
+        </ul>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'タスクを削除' }))
+      expect(onDelete).toHaveBeenCalledWith(task)
+      expect(onOpen).not.toHaveBeenCalled()
+    })
+
+    it('「×」があっても、カード本体を押すと、onOpen を呼ぶ(今までどおり)', async () => {
+      const onOpen = vi.fn()
+      render(
+        <ul>
+          <Card task={task} onDelete={() => {}} onOpen={onOpen} />
+        </ul>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: /買い物リスト/ }))
+      expect(onOpen).toHaveBeenCalledWith(task)
+    })
+  })
 })

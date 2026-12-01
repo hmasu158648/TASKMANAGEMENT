@@ -25,6 +25,8 @@ interface Props {
   onCreated: () => void
   /** カードがクリックされたとき(詳細ダイアログを開くため)。 */
   onOpenTask?: (task: Task) => void
+  /** カードの削除ボタン(×)が押されたとき(確認ダイアログを開くため)。 */
+  onDeleteTask?: (task: Task) => void
   /** 並び順のボタンが押されたとき(選択を保存するため)。 */
   onChangeSort?: (columnId: number, mode: SortMode) => void
   /** true のとき、カードをドラッグできない(検索・絞り込み中)。 */
@@ -47,6 +49,7 @@ export function Column({
   today,
   onCreated,
   onOpenTask,
+  onDeleteTask,
   onChangeSort,
   dragDisabled = false,
   highlighted = false,
@@ -115,6 +118,7 @@ export function Column({
                 task={task}
                 today={today}
                 onOpen={onOpenTask}
+                onDelete={onDeleteTask}
                 disabled={dragDisabled}
               />
             ))}

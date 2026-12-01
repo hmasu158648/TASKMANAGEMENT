@@ -29,6 +29,8 @@ interface Props {
   onCreated: () => void
   /** カードがクリックされたとき(詳細ダイアログを開くため)。 */
   onOpenTask?: (task: Task) => void
+  /** カードの削除ボタン(×)が押されたとき(確認ダイアログを開くため)。 */
+  onDeleteTask?: (task: Task) => void
   /** カードを、ドラッグ&ドロップで動かしたとき。タスクの ID と、移動先(列と位置)。 */
   onMove?: (taskId: number, target: MoveTarget) => void
   /** 列の並び順のボタンが押されたとき(選択を保存するため)。 */
@@ -82,6 +84,7 @@ export function Board({
   today,
   onCreated,
   onOpenTask,
+  onDeleteTask,
   onMove,
   onChangeSort,
 }: Props) {
@@ -171,6 +174,7 @@ export function Board({
             today={today}
             onCreated={onCreated}
             onOpenTask={onOpenTask}
+            onDeleteTask={onDeleteTask}
             onChangeSort={onChangeSort}
             dragDisabled={filtering}
             highlighted={activeTask !== null && overColumnId === column.id}

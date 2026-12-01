@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ApiError, fetchColumns, fetchTasks, moveTask, updateColumnSortMode } from './api'
+import {
+  ApiError,
+  deleteTask,
+  fetchColumns,
+  fetchTasks,
+  moveTask,
+  updateColumnSortMode,
+} from './api'
 import { Board } from './components/Board'
+import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog'
 import { Header } from './components/Header'
 import { TaskFormDialog } from './components/TaskFormDialog'
 import { applyMove, type MoveTarget } from './dnd'
@@ -28,6 +36,10 @@ export default function App() {
   // 詳細ダイアログで編集中のタスク。null なら、ダイアログは、閉じている
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const reload = () => setReloadKey((key) => key + 1)
+  // 削除の確認ダイアログで、確認中のタスク。null なら、確認ダイアログは、閉じている
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   // 列を取得し直すための番号(並び順の選択の保存に失敗したとき、元の選択に戻すため)
   const [columnsKey, setColumnsKey] = useState(0)
 
@@ -48,6 +60,50 @@ export default function App() {
         )
         setColumnsKey((key) => key + 1)
       })
+  }
+
+  /** 削除ボタン(カードの「×」、詳細ダイアログの「削除」)が押されたとき。確認ダイアログを開く(F-03)。 */
+  function handleRequestDelete(task: Task) {
+    setDeleteError(null)
+    setDeletingTask(task)
+  }
+
+  /**
+   * 確認ダイアログで、「削除する」が押されたとき(F-03)。サーバーに、削除を頼む(物理削除。元に戻せない)。
+   * 成功したら、画面の一覧から外し、ダイアログを閉じ、最新の一覧を取得し直す(同じ列の位置は、サーバーが詰め直す)。
+   * すでに削除されていた(404)ときも、一覧を取得し直して、閉じる。ほかの失敗では、確認ダイアログに、エラーを出す。
+   */
+  function handleConfirmDelete() {
+    if (deletingTask === null) return
+    const id = deletingTask.id
+    setDeleting(true)
+    setDeleteError(null)
+    deleteTask(id)
+      .then(() => {
+        setTasks((current) => current.filter((t) => t.id !== id))
+        setError(null)
+        closeDeleteDialogs()
+        reload()
+      })
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.kind === 'notFound') {
+          closeDeleteDialogs()
+          reload()
+          return
+        }
+        setDeleteError(
+          e instanceof ApiError && e.kind === 'network'
+            ? 'サーバーに接続できません'
+            : '削除できませんでした',
+        )
+      })
+      .finally(() => setDeleting(false))
+  }
+
+  /** 確認ダイアログと、(詳細ダイアログから開いていた場合の)詳細ダイアログを、閉じる。 */
+  function closeDeleteDialogs() {
+    setDeletingTask(null)
+    setEditingTask(null)
   }
 
   /**
@@ -138,6 +194,7 @@ export default function App() {
           filtering={filtering}
           onCreated={reload}
           onOpenTask={setEditingTask}
+          onDeleteTask={handleRequestDelete}
           onMove={handleMove}
           onChangeSort={handleChangeSort}
         />
@@ -150,6 +207,17 @@ export default function App() {
           columns={columns}
           onClose={() => setEditingTask(null)}
           onSaved={reload}
+          onRequestDelete={handleRequestDelete}
+        />
+      )}
+      {/* 削除の確認。詳細ダイアログから開いたときは、その上に重ねて出す(キャンセルすると、詳細ダイアログに戻る) */}
+      {deletingTask !== null && (
+        <ConfirmDeleteDialog
+          title={deletingTask.title}
+          deleting={deleting}
+          error={deleteError}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setDeletingTask(null)}
         />
       )}
     </div>

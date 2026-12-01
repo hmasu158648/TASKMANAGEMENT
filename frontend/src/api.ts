@@ -11,14 +11,15 @@ export interface FieldError {
  * API の呼び出しの失敗。
  * - network: サーバーに接続できない
  * - validation: 入力が正しくない(400)。fieldErrors に、項目ごとの理由が入る
+ * - notFound: 対象が見つからない(404。すでに削除されていた、など)
  * - server: サーバーが、そのほかのエラーを返した
  */
 export class ApiError extends Error {
-  readonly kind: 'network' | 'validation' | 'server'
+  readonly kind: 'network' | 'validation' | 'notFound' | 'server'
   readonly fieldErrors: FieldError[]
 
   constructor(
-    kind: 'network' | 'validation' | 'server',
+    kind: 'network' | 'validation' | 'notFound' | 'server',
     message: string,
     fieldErrors: FieldError[] = [],
   ) {
@@ -129,6 +130,25 @@ export function moveTask(id: number, target: MoveTarget): Promise<Task> {
  */
 export function updateColumnSortMode(columnId: number, sortMode: SortMode): Promise<Column> {
   return sendJson<Column>('PATCH', `/api/columns/${columnId}`, { sortMode })
+}
+
+/**
+ * タスクを削除する(DELETE /api/tasks/{id}。F-03)。物理削除で、元に戻せない。成功すると、204(本文なし)。
+ * すでに削除されていたとき(404)は、kind が notFound の ApiError を投げる。
+ */
+export async function deleteTask(id: number): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(`/api/tasks/${id}`, { method: 'DELETE' })
+  } catch {
+    throw new ApiError('network', 'サーバーに接続できません')
+  }
+  if (response.status === 404) {
+    throw new ApiError('notFound', 'タスクが見つかりません')
+  }
+  if (!response.ok) {
+    throw new ApiError('server', `サーバーがエラーを返しました(${response.status})`)
+  }
 }
 
 /**

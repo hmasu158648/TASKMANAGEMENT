@@ -14,6 +14,8 @@ interface EditProps {
   mode: 'edit'
   task: Task
   columns: Column[]
+  /** 「削除」が押されたとき(確認ダイアログを開くため)。 */
+  onRequestDelete?: (task: Task) => void
 }
 
 type Props = (CreateProps | EditProps) & {
@@ -211,7 +213,16 @@ export function TaskFormDialog(props: Props) {
           </p>
         )}
 
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          {props.mode === 'edit' && props.onRequestDelete && (
+            <button
+              type="button"
+              onClick={() => props.onRequestDelete?.(props.task)}
+              className="mr-auto rounded border border-red-300 bg-white px-3 py-1.5 text-red-700 hover:bg-red-50"
+            >
+              削除
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
