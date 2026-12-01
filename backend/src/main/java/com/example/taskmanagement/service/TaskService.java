@@ -1,9 +1,15 @@
 package com.example.taskmanagement.service;
 
+import com.example.taskmanagement.dto.CreateTaskRequest;
 import com.example.taskmanagement.dto.TaskResponse;
+import com.example.taskmanagement.entity.BoardColumn;
 import com.example.taskmanagement.entity.Priority;
+import com.example.taskmanagement.entity.PriorityLevel;
 import com.example.taskmanagement.entity.SortMode;
 import com.example.taskmanagement.entity.Task;
+import com.example.taskmanagement.exception.InvalidInputException;
+import com.example.taskmanagement.repository.BoardColumnRepository;
+import com.example.taskmanagement.repository.PriorityLevelRepository;
 import com.example.taskmanagement.repository.TaskRepository;
 import java.util.Comparator;
 import java.util.List;
@@ -24,12 +30,9 @@ public class TaskService {
                     .thenComparingInt(Task::getPosition)
                     .thenComparing(Task::getId);
 
-    /**
-     * 優先度順(高→中→低)。Priority の宣言順(HIGH, MEDIUM, LOW)をそのまま使うため、
-     * Priority の宣言順を変えると、この並び順も変わる。
-     */
+    /** 優先度順(高→中→低)。priority テーブルの sort_order(小さいほど高い)で並べる。 */
     private static final Comparator<Task> PRIORITY_ORDER =
-            Comparator.comparing(Task::getPriority).thenComparing(MANUAL_ORDER);
+            Comparator.comparingInt((Task t) -> t.getPriority().getSortOrder()).thenComparing(MANUAL_ORDER);
 
     /** 期限順(近い順。期限なしは最後)。 */
     private static final Comparator<Task> DUE_DATE_ORDER =
@@ -37,9 +40,40 @@ public class TaskService {
                     .thenComparing(MANUAL_ORDER);
 
     private final TaskRepository taskRepository;
+    private final BoardColumnRepository boardColumnRepository;
+    private final PriorityLevelRepository priorityLevelRepository;
 
-    public TaskService(TaskRepository taskRepository) {
+    public TaskService(
+            TaskRepository taskRepository,
+            BoardColumnRepository boardColumnRepository,
+            PriorityLevelRepository priorityLevelRepository) {
         this.taskRepository = taskRepository;
+        this.boardColumnRepository = boardColumnRepository;
+        this.priorityLevelRepository = priorityLevelRepository;
+    }
+
+    /**
+     * タスクを登録する(F-01, F-30)。指定した列の、末尾に追加する。
+     * 優先度を省略したときは、MEDIUM(中)にする。存在しない列を指定したときは、400。
+     * 読み取り専用ではない(書き込む)ので、クラス全体の設定を、上書きしている。
+     */
+    @Transactional
+    public TaskResponse create(CreateTaskRequest request) {
+        BoardColumn column = boardColumnRepository
+                .findById(request.columnId())
+                .orElseThrow(() -> new InvalidInputException("columnId", "列が見つかりません"));
+        Priority code = request.priority() == null ? Priority.MEDIUM : request.priority();
+        PriorityLevel priority = priorityLevelRepository
+                .findByCode(code)
+                .orElseThrow(() -> new IllegalStateException("優先度が登録されていません: " + code));
+
+        Task task = new Task(request.title().trim(), column);
+        task.setDescription(
+                request.description() == null || request.description().isBlank() ? null : request.description());
+        task.setPriority(priority);
+        task.setDueDate(request.dueDate());
+        task.setPosition(taskRepository.findMaxPosition(column.getId()) + 1);
+        return TaskResponse.from(taskRepository.save(task));
     }
 
     /** タスクを検索する(F-40, F-41, F-42)。指定しなかった条件は、使わない。 */
@@ -49,7 +83,7 @@ public class TaskService {
             spec = spec.and(titleContains(q.trim()));
         }
         if (priority != null) {
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("priority"), priority));
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("priority").get("code"), priority));
         }
         if (columnId != null) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("column").get("id"), columnId));
@@ -76,10 +110,11 @@ public class TaskService {
         };
     }
 
-    /** 列も、一緒に読み込む(1 件ずつ読み込む無駄を、避けるため)。 */
+    /** 列と優先度も、一緒に読み込む(1 件ずつ読み込む無駄を、避けるため)。 */
     private static Specification<Task> fetchColumn() {
         return (root, query, cb) -> {
             root.fetch("column");
+            root.fetch("priority");
             return cb.conjunction();
         };
     }

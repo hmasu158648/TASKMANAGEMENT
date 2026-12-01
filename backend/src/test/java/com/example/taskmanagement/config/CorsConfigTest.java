@@ -49,6 +49,16 @@ class CorsConfigTest {
     }
 
     @Test
+    void 事前確認_OPTIONS_で_POST_は許可される() throws Exception {
+        mvc.perform(options("/api/tasks")
+                        .header(HttpHeaders.ORIGIN, ALLOWED)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ALLOWED));
+    }
+
+    @Test
     void 事前確認_OPTIONS_で_DELETE_は許可されない() throws Exception {
         mvc.perform(options("/api/tasks/1")
                         .header(HttpHeaders.ORIGIN, ALLOWED)

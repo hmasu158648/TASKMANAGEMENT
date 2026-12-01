@@ -11,6 +11,7 @@ import com.example.taskmanagement.entity.BoardColumn;
 import com.example.taskmanagement.entity.Priority;
 import com.example.taskmanagement.entity.Task;
 import com.example.taskmanagement.repository.BoardColumnRepository;
+import com.example.taskmanagement.repository.PriorityLevelRepository;
 import com.example.taskmanagement.repository.TaskRepository;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ class TaskControllerTest {
     @Autowired MockMvc mvc;
     @Autowired TaskRepository taskRepository;
     @Autowired BoardColumnRepository columnRepository;
+    @Autowired PriorityLevelRepository priorityLevelRepository;
 
     BoardColumn colA;
     BoardColumn colB;
@@ -63,7 +65,7 @@ class TaskControllerTest {
     private Task task(String title, Priority priority, BoardColumn column, int position, LocalDate dueDate) {
         Task t = new Task(MARK + " " + title, column);
         t.setDescription(title + "の説明");
-        t.setPriority(priority);
+        t.setPriority(priorityLevelRepository.findByCode(priority).orElseThrow());
         t.setPosition(position);
         t.setDueDate(dueDate);
         return taskRepository.save(t);
