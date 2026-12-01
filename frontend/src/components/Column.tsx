@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Column as ColumnData, Task } from '../types'
 import { Card } from './Card'
-import { CardFormDialog } from './CardFormDialog'
+import { TaskFormDialog } from './TaskFormDialog'
 
 interface Props {
   column: ColumnData
@@ -51,7 +51,7 @@ export function Column({ column, tasks, filtering, today, onCreated, onOpenTask 
         ＋タスク追加
       </button>
       {adding && (
-        <CardFormDialog
+        <TaskFormDialog
           mode="create"
           columnId={column.id}
           columnTitle={column.title}

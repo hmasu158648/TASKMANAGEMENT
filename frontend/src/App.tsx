@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ApiError, fetchColumns, fetchTasks } from './api'
 import { Board } from './components/Board'
-import { CardFormDialog } from './components/CardFormDialog'
 import { Header } from './components/Header'
+import { TaskFormDialog } from './components/TaskFormDialog'
 import type { Column, PriorityFilter, Task } from './types'
 
 /** 入力が止まってから、この時間(ミリ秒)がたつと、検索を始める。 */
@@ -95,7 +95,7 @@ export default function App() {
       </main>
       {/* カードをクリックすると、詳細ダイアログ(編集)を開く。保存すると、一覧を取得し直す */}
       {editingTask !== null && (
-        <CardFormDialog
+        <TaskFormDialog
           mode="edit"
           task={editingTask}
           columns={columns}

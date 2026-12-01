@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { columns, makeTask } from '../test/fixtures'
-import { CardFormDialog } from './CardFormDialog'
+import { TaskFormDialog } from './TaskFormDialog'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -17,7 +17,7 @@ function sentBody(fetchMock: ReturnType<typeof vi.fn>): unknown {
   return JSON.parse(init.body as string)
 }
 
-describe('CardFormDialog(追加)', () => {
+describe('TaskFormDialog(追加)', () => {
   const fetchMock = vi.fn()
   const onClose = vi.fn()
   const onSaved = vi.fn()
@@ -25,7 +25,7 @@ describe('CardFormDialog(追加)', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
     render(
-      <CardFormDialog
+      <TaskFormDialog
         mode="create"
         columnId={2}
         columnTitle="進行中"
@@ -151,7 +151,7 @@ describe('CardFormDialog(追加)', () => {
   })
 })
 
-describe('CardFormDialog(編集)', () => {
+describe('TaskFormDialog(編集)', () => {
   const fetchMock = vi.fn()
   const onClose = vi.fn()
   const onSaved = vi.fn()
@@ -168,7 +168,7 @@ describe('CardFormDialog(編集)', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
     render(
-      <CardFormDialog
+      <TaskFormDialog
         mode="edit"
         task={task}
         columns={columns}

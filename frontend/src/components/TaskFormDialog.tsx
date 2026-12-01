@@ -37,7 +37,7 @@ function formatDateTime(iso: string): string {
  * タイトルが空(空白のみ)のときは、画面で止める(F-04)。
  * 編集のときは、ステータス(列)も、変えられる。
  */
-export function CardFormDialog(props: Props) {
+export function TaskFormDialog(props: Props) {
   const { onClose, onSaved } = props
   const editing = props.mode === 'edit' ? props.task : null
 
