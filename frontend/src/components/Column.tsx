@@ -24,7 +24,7 @@ export function Column({ column, tasks, filtering, today, onCreated }: Props) {
         <h2 className="m-0 text-[15px] font-bold">{column.title}</h2>
         {/* タスク数。丸いバッジにして、列名の右隣に置く */}
         <span
-          className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-300 px-1.5 text-xs font-bold text-gray-700"
+          className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-500 px-1.5 text-xs font-bold text-white"
           aria-label="カード数"
         >
           {tasks.length}
