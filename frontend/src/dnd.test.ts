@@ -114,6 +114,58 @@ describe('resolveDrop(ドロップ先から、移動先を求める)', () => {
   })
 })
 
+describe('resolveDrop(優先度順・期限順の列。F-42)', () => {
+  // 進行中(2)が、優先度順(並び替えの列)
+  const sorted = new Set([2])
+
+  it('並び替えの列の中での、カードの上へのドロップは、何もしない', () => {
+    expect(resolveDrop(tasks, B0.id, { type: 'task', id: B1.id, below: true }, sorted)).toBeNull()
+    expect(resolveDrop(tasks, B1.id, { type: 'task', id: B0.id, below: false }, sorted)).toBeNull()
+  })
+
+  it('並び替えの列の中での、列の空いている部分へのドロップも、何もしない', () => {
+    expect(resolveDrop(tasks, B0.id, { type: 'column', id: 2 }, sorted)).toBeNull()
+  })
+
+  it('別の列から、並び替えの列のカードの上へドロップすると、手動の並びの末尾に入る', () => {
+    // どのカードの上でも、上半分でも、末尾(位置は、自分を除いた件数 = 2)
+    expect(resolveDrop(tasks, A0.id, { type: 'task', id: B0.id, below: false }, sorted)).toEqual({
+      columnId: 2,
+      position: 2,
+    })
+    expect(resolveDrop(tasks, A0.id, { type: 'task', id: B1.id, below: true }, sorted)).toEqual({
+      columnId: 2,
+      position: 2,
+    })
+  })
+
+  it('別の列から、並び替えの列の空いている部分へドロップしても、末尾', () => {
+    expect(resolveDrop(tasks, A0.id, { type: 'column', id: 2 }, sorted)).toEqual({
+      columnId: 2,
+      position: 2,
+    })
+  })
+
+  it('並び替えの列から、ほかの列へ移すのは、できる', () => {
+    // 進行中(並び替え)の B0 を、未着手(手動)の A1 の上へ: 前に入る
+    expect(resolveDrop(tasks, B0.id, { type: 'task', id: A1.id, below: false }, sorted)).toEqual({
+      columnId: 1,
+      position: 1,
+    })
+  })
+
+  it('手動の列は、これまでどおり。並び替えの列を指定しなければ、すべて手動として扱う', () => {
+    expect(resolveDrop(tasks, A0.id, { type: 'task', id: A2.id, below: false }, sorted)).toEqual({
+      columnId: 1,
+      position: 2,
+    })
+    expect(resolveDrop(tasks, B0.id, { type: 'task', id: B1.id, below: true })).toEqual({
+      columnId: 2,
+      position: 1,
+    })
+  })
+})
+
 describe('applyMove(移動を、画面の一覧に反映する)', () => {
   it('別の列の途中へ移すと、移動先に入り、元の列は詰まる(位置は 0 から連続)', () => {
     const result = applyMove(columns, tasks, A1.id, { columnId: 2, position: 1 })

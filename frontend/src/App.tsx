@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ApiError, fetchColumns, fetchTasks, moveTask } from './api'
+import { ApiError, fetchColumns, fetchTasks, moveTask, updateColumnSortMode } from './api'
 import { Board } from './components/Board'
 import { Header } from './components/Header'
 import { TaskFormDialog } from './components/TaskFormDialog'
 import { applyMove, type MoveTarget } from './dnd'
-import type { Column, PriorityFilter, Task } from './types'
+import type { Column, PriorityFilter, SortMode, Task } from './types'
 
 /** 入力が止まってから、この時間(ミリ秒)がたつと、検索を始める。 */
 const SEARCH_DELAY_MS = 300
@@ -28,6 +28,27 @@ export default function App() {
   // 詳細ダイアログで編集中のタスク。null なら、ダイアログは、閉じている
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const reload = () => setReloadKey((key) => key + 1)
+  // 列を取得し直すための番号(並び順の選択の保存に失敗したとき、元の選択に戻すため)
+  const [columnsKey, setColumnsKey] = useState(0)
+
+  /**
+   * 列の並び順のボタン(手動・優先度順・期限順)が押されたとき(F-42)。
+   * まず、画面の選択を、すぐ切り替える(表示だけの並び替え。カードの手動の順番は、変わらない)。
+   * そのあと、サーバーに、選択を保存する。失敗したら、列を取得し直して、元の選択に戻し、エラーを表示する。
+   */
+  function handleChangeSort(columnId: number, sortMode: SortMode) {
+    setColumns((current) => current.map((c) => (c.id === columnId ? { ...c, sortMode } : c)))
+    updateColumnSortMode(columnId, sortMode)
+      .then(() => setError(null))
+      .catch((e: unknown) => {
+        setError(
+          e instanceof ApiError && e.kind === 'network'
+            ? 'サーバーに接続できません'
+            : '保存できませんでした',
+        )
+        setColumnsKey((key) => key + 1)
+      })
+  }
 
   /**
    * カードを、ドラッグ&ドロップで動かしたとき(F-20, F-21, F-30)。
@@ -55,7 +76,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [query])
 
-  // 列は、最初に 1 回だけ取得する
+  // 列は、最初に取得する。並び順の選択の保存に失敗したときだけ、取得し直す(columnsKey が変わる)
   useEffect(() => {
     let cancelled = false
     fetchColumns()
@@ -68,7 +89,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [columnsKey])
 
   // 検索語・優先度が変わるたび、または、カードを登録したあとに、タスクを取得し直す(古い結果は、捨てる)
   useEffect(() => {
@@ -118,6 +139,7 @@ export default function App() {
           onCreated={reload}
           onOpenTask={setEditingTask}
           onMove={handleMove}
+          onChangeSort={handleChangeSort}
         />
       </main>
       {/* カードをクリックすると、詳細ダイアログ(編集)を開く。保存すると、一覧を取得し直す */}

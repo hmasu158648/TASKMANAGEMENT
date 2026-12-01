@@ -1,5 +1,5 @@
 import type { MoveTarget } from './dnd'
-import type { Column, NewTask, PriorityFilter, Task } from './types'
+import type { Column, NewTask, PriorityFilter, SortMode, Task } from './types'
 
 /** サーバーが返した、入力エラー 1 件(どの項目が、なぜ)。 */
 export interface FieldError {
@@ -63,14 +63,15 @@ export function fetchTasks({ q, priority }: TaskQuery): Promise<Task[]> {
 }
 
 /**
- * 本文つきのリクエスト(POST・PUT)を送り、タスクを受け取る。登録と更新で、共通の処理。
+ * 本文つきのリクエスト(POST・PUT・PATCH)を送り、返ってきた JSON(T 型)を受け取る。
+ * 登録・更新・移動・並び順の選択の更新で、共通の処理。
  * 入力が正しくないとき(400)は、kind が validation の ApiError を投げる。
  */
-async function sendTask(
+async function sendJson<T>(
   method: 'POST' | 'PUT' | 'PATCH',
   url: string,
   body: unknown,
-): Promise<Task> {
+): Promise<T> {
   let response: Response
   try {
     response = await fetch(url, {
@@ -95,7 +96,7 @@ async function sendTask(
   if (!response.ok) {
     throw new ApiError('server', `サーバーがエラーを返しました(${response.status})`)
   }
-  return (await response.json()) as Task
+  return (await response.json()) as T
 }
 
 /**
@@ -110,7 +111,7 @@ export function createTask(input: NewTask): Promise<Task> {
   }
   if (input.description.trim() !== '') body.description = input.description
   if (input.dueDate !== '') body.dueDate = input.dueDate
-  return sendTask('POST', '/api/tasks', body)
+  return sendJson<Task>('POST', '/api/tasks', body)
 }
 
 /**
@@ -119,7 +120,15 @@ export function createTask(input: NewTask): Promise<Task> {
  * サーバーが、影響する列の並び順を、0 から振り直して、保存する。
  */
 export function moveTask(id: number, target: MoveTarget): Promise<Task> {
-  return sendTask('PATCH', `/api/tasks/${id}/move`, target)
+  return sendJson<Task>('PATCH', `/api/tasks/${id}/move`, target)
+}
+
+/**
+ * 列ごとの並び順の選択を、保存する(PATCH /api/columns/{id}。F-42)。更新後の列を返す。
+ * 選択は、表示の並び替えだけに使われる。カードの手動の並び順(position)は、変わらない。
+ */
+export function updateColumnSortMode(columnId: number, sortMode: SortMode): Promise<Column> {
+  return sendJson<Column>('PATCH', `/api/columns/${columnId}`, { sortMode })
 }
 
 /**
@@ -128,7 +137,7 @@ export function moveTask(id: number, target: MoveTarget): Promise<Task> {
  * columnId を変えると、ステータスの変更になる(移動先の列の末尾に入る)。
  */
 export function updateTask(id: number, input: NewTask): Promise<Task> {
-  return sendTask('PUT', `/api/tasks/${id}`, {
+  return sendJson<Task>('PUT', `/api/tasks/${id}`, {
     title: input.title,
     description: input.description.trim() === '' ? null : input.description,
     priority: input.priority,
