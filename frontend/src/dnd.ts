@@ -99,6 +99,41 @@ export function resolveDrop(
 }
 
 /**
+ * ドラッグ中に出す、「ここに入ります」の横線の位置。
+ * - before / after: そのカード(beforeId / afterId)の、上 / 下の縁に、線を引く。
+ * - end: 空の列(線を引くカードがない)。列の中に、線を出す。
+ */
+export type InsertionMarker =
+  | { type: 'before'; columnId: number; taskId: number }
+  | { type: 'after'; columnId: number; taskId: number }
+  | { type: 'end'; columnId: number }
+
+/**
+ * ドラッグ中の、横線の位置を求める。ドロップしたときに、カードが入る場所(resolveDrop の結果)と、必ず同じになる。
+ *
+ * - 入る位置が k なら、「動かすカード自身を除いた並び」の k 番目のカードの上に、線を引く。
+ *   k が末尾なら、最後のカードの下に引く。除いた並びが空の列は、`end`(列の中に出す)。
+ * - 今と同じ場所に置くとき(resolveDrop が null)は、線を出さない(null)。
+ * - 優先度順・期限順の列は、位置が、並び順で決まるので、線を出さない(null。F-42)。
+ */
+export function insertionMarker(
+  tasks: Task[],
+  activeId: number,
+  over: DropOver,
+  sortedColumnIds: ReadonlySet<number> = new Set(),
+): InsertionMarker | null {
+  const target = resolveDrop(tasks, activeId, over, sortedColumnIds)
+  if (!target || sortedColumnIds.has(target.columnId)) return null
+
+  const others = tasksOf(tasks, target.columnId).filter((t) => t.id !== activeId)
+  if (others.length === 0) return { type: 'end', columnId: target.columnId }
+  if (target.position < others.length) {
+    return { type: 'before', columnId: target.columnId, taskId: others[target.position].id }
+  }
+  return { type: 'after', columnId: target.columnId, taskId: others[others.length - 1].id }
+}
+
+/**
  * 移動を、画面の一覧に反映する(API の結果を待たずに、すぐ表示するため)。
  * バックエンドと同じように、移動元・移動先の列の position を、0 から振り直す。
  * 返す配列は、列の並び順 → 列の中の並び順。

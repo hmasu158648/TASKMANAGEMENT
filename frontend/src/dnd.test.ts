@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, columnDragId, parseDragId, resolveDrop, taskDragId } from './dnd'
+import {
+  applyMove,
+  columnDragId,
+  insertionMarker,
+  parseDragId,
+  resolveDrop,
+  taskDragId,
+} from './dnd'
 import { columns, makeTask } from './test/fixtures'
 
 // 未着手(1): A0, A1, A2 / 進行中(2): B0, B1 / 完了(3): (空)
@@ -163,6 +170,135 @@ describe('resolveDrop(優先度順・期限順の列。F-42)', () => {
       columnId: 2,
       position: 1,
     })
+  })
+})
+
+describe('insertionMarker(ドラッグ中の、横線の位置)', () => {
+  it('別の列のカードの上半分へ: そのカードの上に線', () => {
+    expect(insertionMarker(tasks, A0.id, { type: 'task', id: B1.id, below: false })).toEqual({
+      type: 'before',
+      columnId: 2,
+      taskId: B1.id,
+    })
+  })
+
+  it('別の列のカードの下半分へ: 次のカードの上に線(いちばん下のカードなら、その下に線)', () => {
+    expect(insertionMarker(tasks, A0.id, { type: 'task', id: B0.id, below: true })).toEqual({
+      type: 'before',
+      columnId: 2,
+      taskId: B1.id,
+    })
+    expect(insertionMarker(tasks, A0.id, { type: 'task', id: B1.id, below: true })).toEqual({
+      type: 'after',
+      columnId: 2,
+      taskId: B1.id,
+    })
+  })
+
+  it('別の列の先頭のカードの上半分へ: 先頭のカードの上に線', () => {
+    expect(insertionMarker(tasks, A0.id, { type: 'task', id: B0.id, below: false })).toEqual({
+      type: 'before',
+      columnId: 2,
+      taskId: B0.id,
+    })
+  })
+
+  it('列の空いている部分へ: 最後のカードの下に線', () => {
+    expect(insertionMarker(tasks, A0.id, { type: 'column', id: 2 })).toEqual({
+      type: 'after',
+      columnId: 2,
+      taskId: B1.id,
+    })
+  })
+
+  it('空の列へ: 列の中に線(end)', () => {
+    expect(insertionMarker(tasks, A0.id, { type: 'column', id: 3 })).toEqual({
+      type: 'end',
+      columnId: 3,
+    })
+  })
+
+  it('同じ列で、下のカードの上へ: ドロップの結果(そのカードの後ろ)と、同じ場所に線', () => {
+    // A0 を A2 の上へ → [A1, A2, A0]: A2 の下に線
+    expect(insertionMarker(tasks, A0.id, { type: 'task', id: A2.id, below: false })).toEqual({
+      type: 'after',
+      columnId: 1,
+      taskId: A2.id,
+    })
+    // A0 を A1 の上へ → [A1, A0, A2]: A2 の上に線
+    expect(insertionMarker(tasks, A0.id, { type: 'task', id: A1.id, below: false })).toEqual({
+      type: 'before',
+      columnId: 1,
+      taskId: A2.id,
+    })
+  })
+
+  it('同じ列で、上のカードの上へ: そのカードの上に線', () => {
+    // A2 を A0 の上へ → [A2, A0, A1]: A0 の上に線
+    expect(insertionMarker(tasks, A2.id, { type: 'task', id: A0.id, below: true })).toEqual({
+      type: 'before',
+      columnId: 1,
+      taskId: A0.id,
+    })
+  })
+
+  it('動かすカード自身は、数えない(自分の上や下には、線を引かない)', () => {
+    const marker = insertionMarker(tasks, A1.id, { type: 'task', id: A0.id, below: false })
+    expect(marker).toEqual({ type: 'before', columnId: 1, taskId: A0.id })
+    expect(marker && 'taskId' in marker && marker.taskId).not.toBe(A1.id)
+  })
+
+  it('今と同じ場所へのドロップは、線を出さない', () => {
+    expect(insertionMarker(tasks, A1.id, { type: 'task', id: A1.id, below: false })).toBeNull()
+    expect(insertionMarker(tasks, A2.id, { type: 'column', id: 1 })).toBeNull()
+  })
+
+  it('存在しないカードのときは、線を出さない', () => {
+    expect(insertionMarker(tasks, 999, { type: 'column', id: 2 })).toBeNull()
+  })
+
+  it('優先度順・期限順の列には、線を出さない(別の列から、ドロップしても)', () => {
+    const sorted = new Set([2])
+    expect(
+      insertionMarker(tasks, A0.id, { type: 'task', id: B0.id, below: false }, sorted),
+    ).toBeNull()
+    expect(insertionMarker(tasks, A0.id, { type: 'column', id: 2 }, sorted)).toBeNull()
+  })
+
+  it('並び替えの列から、手動の列へ移すときは、手動の列に線を出す', () => {
+    const sorted = new Set([2])
+    expect(
+      insertionMarker(tasks, B0.id, { type: 'task', id: A1.id, below: false }, sorted),
+    ).toEqual({ type: 'before', columnId: 1, taskId: A1.id })
+  })
+
+  it('線の位置は、いつも、resolveDrop の結果(ドロップの結果)と、一致する', () => {
+    const overs = [
+      { type: 'task' as const, id: A1.id, below: false },
+      { type: 'task' as const, id: A2.id, below: true },
+      { type: 'task' as const, id: B0.id, below: false },
+      { type: 'task' as const, id: B1.id, below: true },
+      { type: 'column' as const, id: 2 },
+      { type: 'column' as const, id: 3 },
+    ]
+    for (const active of [A0, A1, A2, B0, B1]) {
+      for (const over of overs) {
+        const target = resolveDrop(tasks, active.id, over)
+        const marker = insertionMarker(tasks, active.id, over)
+        expect(marker === null).toBe(target === null)
+        if (!target || !marker) continue
+        expect(marker.columnId).toBe(target.columnId)
+        // 線の位置から、入る位置を求め直すと、resolveDrop と同じになる
+        const others = tasks
+          .filter((t) => t.columnId === target.columnId && t.id !== active.id)
+          .sort((a, b) => a.position - b.position)
+        const position =
+          marker.type === 'end'
+            ? 0
+            : others.findIndex((t) => t.id === marker.taskId) + (marker.type === 'after' ? 1 : 0)
+        expect(position).toBe(target.position)
+      }
+    }
   })
 })
 

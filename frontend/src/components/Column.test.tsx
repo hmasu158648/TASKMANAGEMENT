@@ -1,9 +1,12 @@
+import { DndContext } from '@dnd-kit/core'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { columns, makeTask } from '../test/fixtures'
 import type { Column as ColumnData, SortMode } from '../types'
+import type { InsertionMarker } from '../dnd'
 import { Board } from './Board'
+import { Column } from './Column'
 
 // 「未着手」の列の、手動の並び(position): 低 → 高 → 中。期限は、2026-12-20 → なし → 2026-12-05
 const a = makeTask({ id: 1, title: 'A低', position: 0, priority: 'LOW', dueDate: '2026-12-20' })
@@ -22,6 +25,49 @@ function shownTitles(): string[] {
     .getAllByRole('listitem')
     .map((li) => li.textContent ?? '')
 }
+
+describe('ドラッグ中の横線(挿入位置の目印)', () => {
+  function renderTodo(marker: InsertionMarker | null, list = tasks) {
+    const todo = columns[0]
+    return render(
+      <DndContext>
+        <Column column={todo} tasks={list} filtering={false} onCreated={() => {}} marker={marker} />
+      </DndContext>,
+    )
+  }
+
+  it('marker がなければ、線を出さない', () => {
+    renderTodo(null)
+    expect(screen.queryByTestId('insertion-line')).not.toBeInTheDocument()
+  })
+
+  it('指定したカードの上に、線を 1 本だけ出す', () => {
+    renderTodo({ type: 'before', columnId: 1, taskId: b.id })
+    const lines = screen.getAllByTestId('insertion-line')
+    expect(lines).toHaveLength(1)
+    const li = lines[0].closest('li')!
+    expect(li).toHaveTextContent('B高')
+    expect(lines[0]).toHaveClass('-top-[5.5px]')
+  })
+
+  it('指定したカードの下に、線を出す(列の末尾)', () => {
+    renderTodo({ type: 'after', columnId: 1, taskId: c.id })
+    const line = screen.getByTestId('insertion-line')
+    expect(line.closest('li')).toHaveTextContent('C中')
+    expect(line).toHaveClass('-bottom-[5.5px]')
+  })
+
+  it('空の列には、列の中に、線を出す', () => {
+    renderTodo({ type: 'end', columnId: 1 }, [])
+    expect(screen.getByText('カードがありません')).toBeInTheDocument()
+    expect(screen.getByTestId('insertion-line')).toBeInTheDocument()
+  })
+
+  it('線の指定がなければ、空の列にも、線を出さない', () => {
+    renderTodo(null, [])
+    expect(screen.queryByTestId('insertion-line')).not.toBeInTheDocument()
+  })
+})
 
 describe('並び順のボタン(F-42)', () => {
   it('各列に、手動・優先度順・期限順の 3 つのボタンがあり、選択中のものが押された状態になる', () => {

@@ -51,6 +51,37 @@ describe('Card', () => {
     expect(screen.queryByText(/期限/)).not.toBeInTheDocument()
   })
 
+  describe('ドラッグ中の、入る場所の横線', () => {
+    const task = makeTask({ id: 9, title: '線のカード' })
+
+    it('marker がなければ、線を出さない', () => {
+      render(
+        <ul>
+          <Card task={task} />
+        </ul>,
+      )
+      expect(screen.queryByTestId('insertion-line')).not.toBeInTheDocument()
+    })
+
+    it('before なら、上の縁に、after なら、下の縁に、線を出す(読み上げには含めない)', () => {
+      const { rerender } = render(
+        <ul>
+          <Card task={task} marker="before" />
+        </ul>,
+      )
+      const top = screen.getByTestId('insertion-line')
+      expect(top).toHaveClass('-top-[5.5px]')
+      expect(top).toHaveAttribute('aria-hidden', 'true')
+
+      rerender(
+        <ul>
+          <Card task={task} marker="after" />
+        </ul>,
+      )
+      expect(screen.getByTestId('insertion-line')).toHaveClass('-bottom-[5.5px]')
+    })
+  })
+
   describe('削除ボタン(F-03)', () => {
     const task = makeTask({ id: 7, title: '買い物リスト' })
 
