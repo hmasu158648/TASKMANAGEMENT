@@ -168,6 +168,109 @@ describe('App', () => {
     })
   })
 
+  describe('列ごとの並び替え(F-42)', () => {
+    // 「未着手」の手動の並び: A低 → B高 → C中
+    const a = makeTask({ id: 1, title: 'A低', position: 0, priority: 'LOW' })
+    const b = makeTask({ id: 2, title: 'B高', position: 1, priority: 'HIGH' })
+    const c = makeTask({ id: 3, title: 'C中', position: 2, priority: 'MEDIUM' })
+
+    /** 「未着手」の列の、カードのタイトル(先頭の 2 文字)を、表示の順に返す。 */
+    function todoTitles(): string[] {
+      return within(screen.getByRole('region', { name: '未着手' }))
+        .getAllByRole('listitem')
+        .map((li) => (li.textContent ?? '').slice(0, 2))
+    }
+
+    /** 列の一覧に sortMode を付けて返す(保存された選択)。 */
+    function columnsWith(todoSort: string) {
+      return columns.map((col) => (col.id === 1 ? { ...col, sortMode: todoSort } : col))
+    }
+
+    it('保存されている選択のとおりに、起動したときから、並べて表示する(再読み込み後も残る)', async () => {
+      fetchMock.mockImplementation((input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url === '/api/columns') return Promise.resolve(jsonResponse(columnsWith('PRIORITY')))
+        if (url === '/api/tasks') return Promise.resolve(jsonResponse([a, b, c]))
+        return Promise.resolve(jsonResponse({}, 404))
+      })
+      render(<App />)
+      await screen.findByText('B高')
+      expect(todoTitles()).toEqual(['B高', 'C中', 'A低'])
+      const todo = screen.getByRole('region', { name: '未着手' })
+      expect(within(todo).getByRole('button', { name: '優先度順' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    })
+
+    it('ボタンを押すと、すぐ並び替わり、選択を PATCH で保存する。「手動」に戻すと、元の順番に戻る', async () => {
+      fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/columns') return Promise.resolve(jsonResponse(columnsWith('MANUAL')))
+        if (url === '/api/tasks') return Promise.resolve(jsonResponse([a, b, c]))
+        if (url === '/api/columns/1' && init?.method === 'PATCH') {
+          const { sortMode } = JSON.parse(init.body as string) as { sortMode: string }
+          return Promise.resolve(jsonResponse(columnsWith(sortMode)[0]))
+        }
+        return Promise.resolve(jsonResponse({}, 404))
+      })
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findByText('A低')
+      expect(todoTitles()).toEqual(['A低', 'B高', 'C中'])
+
+      const todo = screen.getByRole('region', { name: '未着手' })
+      await user.click(within(todo).getByRole('button', { name: '優先度順' }))
+      expect(todoTitles()).toEqual(['B高', 'C中', 'A低'])
+
+      await user.click(within(todo).getByRole('button', { name: '手動' }))
+      expect(todoTitles()).toEqual(['A低', 'B高', 'C中'])
+
+      // 保存の呼び出し: 列 1 に、PATCH で、選んだ並び順を送った(2 回)
+      const patches = fetchMock.mock.calls
+        .filter((call) => (call[1] as RequestInit | undefined)?.method === 'PATCH')
+        .map((call) => [String(call[0]), JSON.parse((call[1] as RequestInit).body as string)])
+      expect(patches).toEqual([
+        ['/api/columns/1', { sortMode: 'PRIORITY' }],
+        ['/api/columns/1', { sortMode: 'MANUAL' }],
+      ])
+      // タスクの手動の順番(position)を変える呼び出し(移動 API や更新 API)は、していない
+      expect(fetchMock.mock.calls.some((call) => String(call[0]).startsWith('/api/tasks/'))).toBe(
+        false,
+      )
+    })
+
+    it('保存に失敗したときは、エラーを表示して、列を取得し直し、元の選択に戻す', async () => {
+      let patchFails = true
+      fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/columns') return Promise.resolve(jsonResponse(columnsWith('MANUAL')))
+        if (url === '/api/tasks') return Promise.resolve(jsonResponse([a, b, c]))
+        if (url === '/api/columns/1' && init?.method === 'PATCH') {
+          return Promise.resolve(jsonResponse({}, patchFails ? 500 : 200))
+        }
+        return Promise.resolve(jsonResponse({}, 404))
+      })
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findByText('A低')
+
+      const todo = screen.getByRole('region', { name: '未着手' })
+      await user.click(within(todo).getByRole('button', { name: '期限順' }))
+      patchFails = false
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした')
+      // 列を取得し直したので、保存されている選択(手動)に戻る
+      await waitFor(() =>
+        expect(within(todo).getByRole('button', { name: '手動' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        ),
+      )
+      expect(todoTitles()).toEqual(['A低', 'B高', 'C中'])
+    })
+  })
+
   it('サーバーに接続できないときは、エラーを表示する', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')))
     render(<App />)

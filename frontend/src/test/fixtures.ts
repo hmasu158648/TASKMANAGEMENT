@@ -1,9 +1,9 @@
 import type { Column, Task } from '../types'
 
 export const columns: Column[] = [
-  { id: 1, title: '未着手', position: 0 },
-  { id: 2, title: '進行中', position: 1 },
-  { id: 3, title: '完了', position: 2 },
+  { id: 1, title: '未着手', position: 0, sortMode: 'MANUAL' },
+  { id: 2, title: '進行中', position: 1, sortMode: 'MANUAL' },
+  { id: 3, title: '完了', position: 2, sortMode: 'MANUAL' },
 ]
 
 export function makeTask(overrides: Partial<Task> & Pick<Task, 'id' | 'title'>): Task {

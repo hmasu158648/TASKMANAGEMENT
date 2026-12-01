@@ -39,11 +39,30 @@ function tasksOf(tasks: Task[], columnId: number): Task[] {
  * - 同じ列のカードの上にドロップ: 動かしたカードが、そのカードの場所に入る
  *   (下へ動かすなら後ろ、上へ動かすなら前。一般的な並び替えと同じ)。
  *
+ * - 優先度順・期限順の列(sortedColumnIds)へのドロップ: 同じ列の中なら、何もしない。別の列からなら、末尾。
+ *
  * 位置は、「動かすタスク自身を除いた並びの中での位置」(バックエンドの `position` と同じ決まり)。
  */
-export function resolveDrop(tasks: Task[], activeId: number, over: DropOver): MoveTarget | null {
+export function resolveDrop(
+  tasks: Task[],
+  activeId: number,
+  over: DropOver,
+  sortedColumnIds: ReadonlySet<number> = new Set(),
+): MoveTarget | null {
   const active = tasks.find((t) => t.id === activeId)
   if (!active) return null
+
+  // 並び順が「優先度順」「期限順」の列(sortedColumnIds)は、表示の順が、並び順で決まる(F-42)。
+  // その列の中での並び替えは、無視する。ほかの列から、ドロップしたときは、手動の並びの末尾に入る。
+  const overTaskForColumn = over.type === 'task' ? tasks.find((t) => t.id === over.id) : undefined
+  const targetColumnId = over.type === 'column' ? over.id : overTaskForColumn?.columnId
+  if (targetColumnId !== undefined && sortedColumnIds.has(targetColumnId)) {
+    if (targetColumnId === active.columnId) return null
+    return {
+      columnId: targetColumnId,
+      position: tasksOf(tasks, targetColumnId).filter((t) => t.id !== activeId).length,
+    }
+  }
 
   let target: MoveTarget
   if (over.type === 'column') {

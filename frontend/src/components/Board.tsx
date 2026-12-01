@@ -16,7 +16,7 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
 import { parseDragId, resolveDrop, type DropOver, type MoveTarget } from '../dnd'
-import type { Column as ColumnData, Task } from '../types'
+import type { Column as ColumnData, SortMode, Task } from '../types'
 import { Card } from './Card'
 import { Column } from './Column'
 
@@ -31,6 +31,8 @@ interface Props {
   onOpenTask?: (task: Task) => void
   /** カードを、ドラッグ&ドロップで動かしたとき。タスクの ID と、移動先(列と位置)。 */
   onMove?: (taskId: number, target: MoveTarget) => void
+  /** 列の並び順のボタンが押されたとき(選択を保存するため)。 */
+  onChangeSort?: (columnId: number, mode: SortMode) => void
 }
 
 /**
@@ -73,7 +75,16 @@ function makeAnnouncements(tasks: Task[], columns: ColumnData[]): Announcements 
  * カードは、ドラッグ&ドロップで、別の列へ移したり、同じ列の中で並べ替えたりできる(F-20, F-21)。
  * 検索・絞り込み中(filtering)は、一覧の一部しか見えず、位置を決められないため、ドラッグできない。
  */
-export function Board({ columns, tasks, filtering, today, onCreated, onOpenTask, onMove }: Props) {
+export function Board({
+  columns,
+  tasks,
+  filtering,
+  today,
+  onCreated,
+  onOpenTask,
+  onMove,
+  onChangeSort,
+}: Props) {
   const [activeTask, setActiveTask] = useState<Task | null>(null)
   const [overColumnId, setOverColumnId] = useState<number | null>(null)
 
@@ -123,7 +134,9 @@ export function Board({ columns, tasks, filtering, today, onCreated, onOpenTask,
     const dropOver = toDropOver(event)
     const active = parseDragId(event.active.id)
     if (!dropOver || active?.type !== 'task') return
-    const target = resolveDrop(tasks, active.id, dropOver)
+    // 優先度順・期限順の列は、列の中での並び替えを無視し、ほかの列からのドロップは末尾にする(F-42)
+    const sortedColumnIds = new Set(columns.filter((c) => c.sortMode !== 'MANUAL').map((c) => c.id))
+    const target = resolveDrop(tasks, active.id, dropOver, sortedColumnIds)
     if (target) onMove?.(active.id, target)
   }
 
@@ -158,6 +171,7 @@ export function Board({ columns, tasks, filtering, today, onCreated, onOpenTask,
             today={today}
             onCreated={onCreated}
             onOpenTask={onOpenTask}
+            onChangeSort={onChangeSort}
             dragDisabled={filtering}
             highlighted={activeTask !== null && overColumnId === column.id}
           />
