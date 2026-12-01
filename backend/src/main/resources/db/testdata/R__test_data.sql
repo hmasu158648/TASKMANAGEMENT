@@ -2,10 +2,10 @@
 -- 繰り返し型のマイグレーション(R__ で始まる)なので、内容を変えたときだけ、再実行される。
 -- task テーブルが空のときだけ投入するので、すでにあるデータは、壊さない。
 -- 期限は、今日からの相対日数にしている(期限切れのカードも含む)。
-INSERT INTO task (title, description, priority, position, due_date, created_at, updated_at, column_id)
+INSERT INTO task (title, description, priority_id, position, due_date, created_at, updated_at, column_id)
 SELECT v.title,
        v.description,
-       v.priority,
+       p.id,
        v.position,
        v.due_date,
        now(),
@@ -29,4 +29,5 @@ FROM (VALUES
     ('列テーブルの設計',              'board_column と task の関係',           'HIGH',   '完了',   2, CURRENT_DATE - 1)
 ) AS v(title, description, priority, column_title, position, due_date)
 JOIN board_column c ON c.title = v.column_title
+JOIN priority p ON p.code = v.priority
 WHERE NOT EXISTS (SELECT 1 FROM task);

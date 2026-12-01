@@ -2,8 +2,6 @@ package com.example.taskmanagement.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.FetchType;
@@ -32,9 +30,10 @@ public class Task {
     @Column(columnDefinition = "text")
     private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Priority priority = Priority.MEDIUM;
+    /** 優先度。priority テーブルへの参照(外部キー priority_id)。 */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "priority_id", nullable = false)
+    private PriorityLevel priority;
 
     /** このカードが入っている列。列を削除すると、カードも一緒に削除される(F-13)。 */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -84,8 +83,8 @@ public class Task {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
-    public Priority getPriority() { return priority; }
-    public void setPriority(Priority priority) { this.priority = priority; }
+    public PriorityLevel getPriority() { return priority; }
+    public void setPriority(PriorityLevel priority) { this.priority = priority; }
 
     public BoardColumn getColumn() { return column; }
     public void setColumn(BoardColumn column) { this.column = column; }

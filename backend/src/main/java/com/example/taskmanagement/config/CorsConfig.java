@@ -12,7 +12,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * API(localhost:8080)を直接呼ぶ場合と、将来の公開に備えて、最小限の許可を入れておく。
  *
  * - 許可するオリジン: 設定 app.cors.allowed-origins(既定 http://localhost:5173)。カンマ区切りで複数指定できる。
- * - 許可するメソッド: GET(と、事前確認の OPTIONS)だけ。登録・更新・削除の API を作るときに、広げる。
+ * - 許可するメソッド: GET と POST(登録)、と、事前確認の OPTIONS。更新・削除の API を作るときに、広げる。
  * - 認証情報(Cookie など)は、許可しない。
  */
 @Configuration
@@ -28,7 +28,7 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigins)
-                .allowedMethods("GET", "OPTIONS")
+                .allowedMethods("GET", "POST", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(false)
                 .maxAge(3600);

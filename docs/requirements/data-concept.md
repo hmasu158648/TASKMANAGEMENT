@@ -2,8 +2,8 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.5(下書き) |
-| 更新日 | 2026-11-26 |
+| 版 | 0.6(下書き) |
+| 更新日 | 2026-12-01 |
 | 状態 | レビュー待ち |
 | 上位文書 | [要件定義書](requirements.md) |
 
@@ -42,7 +42,8 @@ erDiagram
 - COLUMN は、`board_column` テーブル(`BoardColumn`)。並び順の選択(`sort_mode`)は、MANUAL / PRIORITY / DUE_DATE(初期値 MANUAL)。初期列「未着手」「進行中」「完了」(F-10)は、マイグレーションで登録する。
 - CARD は、`task` テーブル(`Task`)。`column_id` で、入っている列を参照する。列を削除すると、その列のカードも一緒に削除される(F-13)。
 - 概念ER図にない項目として、作成日時(`created_at`)、更新日時(`updated_at`)を追加している。
-- 優先度(`priority`)は、HIGH / MEDIUM / LOW(初期値 MEDIUM)。タイトルは必須で、100 文字まで(仮)。
+- 優先度は、別テーブル `priority`(`PriorityLevel`)にした(V4)。`id`、`code`(HIGH / MEDIUM / LOW)、`name`(高 / 中 / 低)、`sort_order`(優先度順の並び)を持ち、`code`・`name`・`sort_order` は UNIQUE。`task` は、`priority_id`(外部キー)で、これを参照する。初期値は MEDIUM。API の値(HIGH など)は、`priority.code`。タイトルは必須で、100 文字まで、説明は 2000 文字まで(仮)。
+- 図の「CARD.priority」は、概念上の項目。実装では、上のとおり、別テーブルへの参照になっている。
 
 ## 2. データフロー図
 

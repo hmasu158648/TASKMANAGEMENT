@@ -1,12 +1,12 @@
-# タスク API(読み取り)
+# タスク API(読み取り・登録)
 
-タスクの一覧・検索・詳細を取得する API です。要件は、F-40(タイトル検索)、F-41(優先度の絞り込み)、F-42(並び替え)です。
-登録・更新・削除は、まだありません。
+タスクの一覧・検索・詳細を取得し(GET)、新しいタスクを登録する(POST)API です。要件は、F-40(タイトル検索)、F-41(優先度の絞り込み)、F-42(並び替え)、F-01(カード追加)、F-04(入力チェック)、F-30(自動保存)です。
+更新・削除は、まだありません。
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.1(下書き) |
-| 更新日 | 2026-11-27 |
+| 版 | 0.2(下書き) |
+| 更新日 | 2026-12-01 |
 | 上位文書 | [機能要件](../requirements/functional.md) |
 
 ## 1. 一覧・検索 `GET /api/tasks`
@@ -56,9 +56,37 @@
 - 見つかれば、タスク 1 件(上と同じ項目)を返します。
 - 見つからなければ、`404` です。
 
-## 3. 動作の確認(テストデータを入れて、API を呼ぶ)
+## 3. 登録 `POST /api/tasks`
 
-### 3.1 準備
+新しいタスクを登録します。**POST**は、「新しくデータを作る」ための HTTP メソッドです(GET は「取ってくる」だけ)。データは、データベース(PostgreSQL)に保存されます。
+
+**送る内容**(本文は JSON。`Content-Type: application/json`)
+
+| 項目 | 必須 | 内容 |
+|---|---|---|
+| `title` | はい | タイトル。空・空白だけは不可。100 文字まで。前後の空白は、取り除いて保存する(F-04) |
+| `columnId` | はい | 追加する列の ID(`GET /api/columns` で確認)。その列の**末尾**に追加される |
+| `description` | いいえ | 説明。2000 文字まで |
+| `priority` | いいえ | `HIGH` / `MEDIUM` / `LOW`。省略すると `MEDIUM`(中) |
+| `dueDate` | いいえ | 期限日。`2030-01-31` の形式 |
+
+```json
+{ "title": "資料を作る", "columnId": 1, "description": "3 ページ", "priority": "HIGH", "dueDate": "2030-01-31" }
+```
+
+**成功**: `201 Created`。`Location` ヘッダーに、登録したタスクの URL(`/api/tasks/{id}`)が入り、本文には、登録したタスク(GET の一覧の 1 件と同じ形)が返ります。
+
+**エラー**: `400 Bad Request`。本文は、次の形です。`errors` に、どの項目が、なぜ、正しくないかが入ります。
+```json
+{ "message": "入力内容に誤りがあります", "errors": [ { "field": "title", "message": "タイトルを入力してください" } ] }
+```
+400 になる例: タイトルが空・空白だけ・101 文字以上、説明が 2001 文字以上、`columnId` がない・存在しない列、`priority` が `XXX`、`dueDate` が日付の形式でない、本文が JSON でない(この場合の `errors` は空)。
+
+**データベースの構造**: 優先度は、`priority` テーブル(`code`・`name`・`sort_order`。すべて UNIQUE)に分けてあり、`task.priority_id` から外部キーで参照します。存在しない優先度は、データベースが拒否します。API の値(`HIGH` など)は、`priority.code` です。
+
+## 4. 動作の確認(テストデータを入れて、API を呼ぶ)
+
+### 4.1 準備
 1. リポジトリ直下で、データベースを起動します。
    ```
    docker compose up -d
@@ -71,7 +99,7 @@
    - ログに `Migrating schema "public" with repeatable migration "test data"` と出れば、テストデータが入っています(すでにデータがあるときは、入りません)。
    - **通常の起動(`--args` なし)では、テストデータは入りません。**
 
-### 3.2 API を呼ぶ(別のターミナルで)
+### 4.2 API を呼ぶ(別のターミナルで)
 ブラウザで URL を開いても、確認できます(GET のため)。
 
 | 確認すること | コマンド |
@@ -87,18 +115,21 @@
 | 詳細 | `curl "http://localhost:8080/api/tasks/<一覧で確認した id>"` |
 | 見つからない(404) | `curl -i "http://localhost:8080/api/tasks/999999"` |
 | 不正な値(400) | `curl -i "http://localhost:8080/api/tasks?priority=XXX"` |
+| 登録(201) | `curl -si "http://localhost:8080/api/tasks" -X POST -H "Content-Type: application/json" -d '{"title":"curl check","columnId":1,"priority":"HIGH","dueDate":"2030-01-31"}'` |
+| 登録の入力エラー(400) | `curl -si "http://localhost:8080/api/tasks" -X POST -H "Content-Type: application/json" -d '{"title":"   ","columnId":1}'` |
 
+- 登録したデータは、データベースに入っています。直接確かめるには、`docker exec taskmanagement-db psql -U postgres -d taskmanagement -c "SELECT t.id, t.title, p.code, c.title FROM task t JOIN priority p ON p.id = t.priority_id JOIN board_column c ON c.id = t.column_id ORDER BY t.id DESC LIMIT 5;"` を実行します(`psql` は、PostgreSQL に、SQL を送る道具です)。
 - 日本語を `q` に使うときは、URL の形式(パーセントエンコード)にします。`curl -G --data-urlencode "q=レポート" "http://localhost:8080/api/tasks"` でも、同じことができます。
 - タスクの `id` は、データベースの連番のため、1 から始まるとは限りません。必ず、一覧で確認した `id` を使ってください。
 
-### 3.3 自動テスト
+### 4.3 自動テスト
 データベースを起動した状態で、次を実行します。実際の PostgreSQL を使い、テストごとにデータを元に戻します(開発用のデータには、影響しません)。
 ```
 cd backend
 ./gradlew test
 ```
 
-### 3.4 テストデータを入れ直す
+### 4.4 テストデータを入れ直す
 テストデータは、`task` テーブルが空のときだけ入ります。入れ直すときは、タスクを削除してから、`dev` プロファイルで起動し直してください。
 ```
 docker compose exec db psql -U postgres -d taskmanagement -c "DELETE FROM task"

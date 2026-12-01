@@ -24,7 +24,7 @@ public record TaskResponse(
                 task.getId(),
                 task.getTitle(),
                 task.getDescription(),
-                task.getPriority(),
+                task.getPriority().getCode(),
                 task.getColumn().getId(),
                 task.getColumn().getTitle(),
                 task.getPosition(),
