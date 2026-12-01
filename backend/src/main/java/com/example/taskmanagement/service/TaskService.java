@@ -1,7 +1,9 @@
 package com.example.taskmanagement.service;
 
 import com.example.taskmanagement.dto.CreateTaskRequest;
+import com.example.taskmanagement.dto.MoveTaskRequest;
 import com.example.taskmanagement.dto.TaskResponse;
+import com.example.taskmanagement.dto.UpdateTaskRequest;
 import com.example.taskmanagement.entity.BoardColumn;
 import com.example.taskmanagement.entity.Priority;
 import com.example.taskmanagement.entity.PriorityLevel;
@@ -11,6 +13,7 @@ import com.example.taskmanagement.exception.InvalidInputException;
 import com.example.taskmanagement.repository.BoardColumnRepository;
 import com.example.taskmanagement.repository.PriorityLevelRepository;
 import com.example.taskmanagement.repository.TaskRepository;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -59,21 +62,105 @@ public class TaskService {
      */
     @Transactional
     public TaskResponse create(CreateTaskRequest request) {
-        BoardColumn column = boardColumnRepository
-                .findById(request.columnId())
-                .orElseThrow(() -> new InvalidInputException("columnId", "列が見つかりません"));
-        Priority code = request.priority() == null ? Priority.MEDIUM : request.priority();
-        PriorityLevel priority = priorityLevelRepository
-                .findByCode(code)
-                .orElseThrow(() -> new IllegalStateException("優先度が登録されていません: " + code));
+        BoardColumn column = findColumn(request.columnId());
+        PriorityLevel priority = findPriority(request.priority() == null ? Priority.MEDIUM : request.priority());
 
         Task task = new Task(request.title().trim(), column);
-        task.setDescription(
-                request.description() == null || request.description().isBlank() ? null : request.description());
+        task.setDescription(blankToNull(request.description()));
         task.setPriority(priority);
         task.setDueDate(request.dueDate());
         task.setPosition(taskRepository.findMaxPosition(column.getId()) + 1);
         return TaskResponse.from(taskRepository.save(task));
+    }
+
+    /**
+     * タスクの内容を更新する(F-02, F-30)。PUT なので、タイトル・説明・優先度・期限・列を、丸ごと置き換える。
+     * 列が変わったとき(ステータスの変更)は、移動先の列の末尾に入り、元の列の位置は、詰め直される。
+     * 存在しない ID は 404、存在しない列は 400。
+     */
+    @Transactional
+    public TaskResponse update(Long id, UpdateTaskRequest request) {
+        Task task = findTask(id);
+        BoardColumn column = findColumn(request.columnId());
+        PriorityLevel priority = findPriority(request.priority());
+
+        task.setTitle(request.title().trim());
+        task.setDescription(blankToNull(request.description()));
+        task.setPriority(priority);
+        task.setDueDate(request.dueDate());
+        if (!column.getId().equals(task.getColumn().getId())) {
+            placeAt(task, column, Integer.MAX_VALUE);
+        }
+        // 更新日時(@PreUpdate)を、返す内容に反映するため、いったん、データベースに書き込む
+        return TaskResponse.from(taskRepository.saveAndFlush(task));
+    }
+
+    /**
+     * タスクを移動する(ドラッグ&ドロップでの並べ替え。F-20, F-21, F-30)。
+     * 指定した列の、指定した位置に入れる(同じ列の中での並び替えも、同じ)。
+     * 存在しない ID は 404、存在しない列は 400。
+     */
+    @Transactional
+    public TaskResponse move(Long id, MoveTaskRequest request) {
+        Task task = findTask(id);
+        BoardColumn target = findColumn(request.columnId());
+        placeAt(task, target, request.position());
+        return TaskResponse.from(taskRepository.saveAndFlush(task));
+    }
+
+    /**
+     * タスクを、移動先の列の、index の位置(0 が先頭)に入れ、影響する列の position を、0 から振り直す。
+     * index が範囲外(列のカード数以上)なら、末尾に入れる。
+     *
+     * 振り直すので、position は、いつも 0, 1, 2…と、欠番も重複もない。途中で、一時的に重複しても、
+     * UNIQUE 制約は、遅延チェック(V5)なので、トランザクションの最後に、重複がなければ成功する。
+     */
+    private void placeAt(Task task, BoardColumn target, int index) {
+        BoardColumn source = task.getColumn();
+
+        List<Task> targetTasks = new ArrayList<>(taskRepository.findByColumnIdOrderByPositionAscIdAsc(target.getId()));
+        targetTasks.removeIf(t -> t.getId().equals(task.getId()));
+
+        if (!source.getId().equals(target.getId())) {
+            // 別の列へ移るとき: 元の列の位置を、詰め直す
+            List<Task> sourceTasks =
+                    new ArrayList<>(taskRepository.findByColumnIdOrderByPositionAscIdAsc(source.getId()));
+            sourceTasks.removeIf(t -> t.getId().equals(task.getId()));
+            renumber(sourceTasks);
+        }
+
+        targetTasks.add(Math.max(0, Math.min(index, targetTasks.size())), task);
+        task.setColumn(target);
+        renumber(targetTasks);
+    }
+
+    private static void renumber(List<Task> tasks) {
+        for (int i = 0; i < tasks.size(); i++) {
+            tasks.get(i).setPosition(i);
+        }
+    }
+
+    private Task findTask(Long id) {
+        return taskRepository
+                .findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクが見つかりません: id=" + id));
+    }
+
+    private BoardColumn findColumn(Long id) {
+        return boardColumnRepository
+                .findById(id)
+                .orElseThrow(() -> new InvalidInputException("columnId", "列が見つかりません"));
+    }
+
+    private PriorityLevel findPriority(Priority code) {
+        return priorityLevelRepository
+                .findByCode(code)
+                .orElseThrow(() -> new IllegalStateException("優先度が登録されていません: " + code));
+    }
+
+    /** 空・空白だけの文字は、null(未設定)として保存する。 */
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text;
     }
 
     /** タスクを検索する(F-40, F-41, F-42)。指定しなかった条件は、使わない。 */
@@ -96,10 +183,7 @@ public class TaskService {
 
     /** タスクを 1 件取得する。見つからなければ、404。 */
     public TaskResponse get(Long id) {
-        Task task = taskRepository
-                .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクが見つかりません: id=" + id));
-        return TaskResponse.from(task);
+        return TaskResponse.from(findTask(id));
     }
 
     private static Comparator<Task> comparatorFor(SortMode sort) {

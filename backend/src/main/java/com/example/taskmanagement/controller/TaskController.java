@@ -1,7 +1,9 @@
 package com.example.taskmanagement.controller;
 
 import com.example.taskmanagement.dto.CreateTaskRequest;
+import com.example.taskmanagement.dto.MoveTaskRequest;
 import com.example.taskmanagement.dto.TaskResponse;
+import com.example.taskmanagement.dto.UpdateTaskRequest;
 import com.example.taskmanagement.entity.Priority;
 import com.example.taskmanagement.entity.SortMode;
 import com.example.taskmanagement.service.TaskService;
@@ -10,8 +12,10 @@ import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -54,6 +58,26 @@ public class TaskController {
                 .buildAndExpand(created.id())
                 .toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    /**
+     * タスクの内容の更新(F-02)。PUT は、「この内容で、丸ごと置き換える」メソッド。
+     * 列(columnId)を変えると、ステータスの変更になる(移動先の列の末尾に入る)。
+     * 見つからなければ 404、入力が正しくなければ 400。
+     */
+    @PutMapping("/{id}")
+    public TaskResponse update(@PathVariable Long id, @Valid @RequestBody UpdateTaskRequest request) {
+        return taskService.update(id, request);
+    }
+
+    /**
+     * タスクの移動(並べ替え。F-20, F-21)。指定した列の、指定した位置に入れる。
+     * PATCH は、「一部だけを変える」メソッド。ここでは、置き場所(列と位置)だけを変える。
+     * 見つからなければ 404、入力が正しくなければ 400。
+     */
+    @PatchMapping("/{id}/move")
+    public TaskResponse move(@PathVariable Long id, @Valid @RequestBody MoveTaskRequest request) {
+        return taskService.move(id, request);
     }
 
     /** タスクの詳細。見つからなければ、404。 */
