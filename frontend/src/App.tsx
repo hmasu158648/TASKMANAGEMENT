@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ApiError, fetchColumns, fetchTasks } from './api'
+import { ApiError, fetchColumns, fetchTasks, moveTask } from './api'
 import { Board } from './components/Board'
 import { Header } from './components/Header'
 import { TaskFormDialog } from './components/TaskFormDialog'
+import { applyMove, type MoveTarget } from './dnd'
 import type { Column, PriorityFilter, Task } from './types'
 
 /** 入力が止まってから、この時間(ミリ秒)がたつと、検索を始める。 */
@@ -27,6 +28,26 @@ export default function App() {
   // 詳細ダイアログで編集中のタスク。null なら、ダイアログは、閉じている
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const reload = () => setReloadKey((key) => key + 1)
+
+  /**
+   * カードを、ドラッグ&ドロップで動かしたとき(F-20, F-21, F-30)。
+   * まず、画面の一覧を、すぐ入れ替える(サーバーの返事を待たずに、動いて見えるように)。
+   * そのあと、サーバーに保存し、成功したら、最新の一覧を取得し直す。
+   * 失敗したら、取得し直して、元の並びに戻し、エラーを表示する。
+   */
+  function handleMove(taskId: number, target: MoveTarget) {
+    setTasks((current) => applyMove(columns, current, taskId, target))
+    moveTask(taskId, target)
+      .then(() => setError(null))
+      .catch((e: unknown) => {
+        setError(
+          e instanceof ApiError && e.kind === 'network'
+            ? 'サーバーに接続できません'
+            : '保存できませんでした',
+        )
+      })
+      .finally(reload)
+  }
 
   // 入力が止まってから、検索語を確定する(1 文字ごとに API を呼ばないため)
   useEffect(() => {
@@ -84,6 +105,11 @@ export default function App() {
           {error}
         </p>
       )}
+      {filtering && (
+        <p className="mx-4 mt-2.5 text-xs text-gray-600">
+          検索・絞り込み中は、カードを並べ替えできません(一部のカードしか見えないため)。
+        </p>
+      )}
       <main className="flex-1 overflow-x-auto p-4">
         <Board
           columns={columns}
@@ -91,6 +117,7 @@ export default function App() {
           filtering={filtering}
           onCreated={reload}
           onOpenTask={setEditingTask}
+          onMove={handleMove}
         />
       </main>
       {/* カードをクリックすると、詳細ダイアログ(編集)を開く。保存すると、一覧を取得し直す */}

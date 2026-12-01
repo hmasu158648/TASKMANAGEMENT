@@ -1,3 +1,4 @@
+import type { MoveTarget } from './dnd'
 import type { Column, NewTask, PriorityFilter, Task } from './types'
 
 /** サーバーが返した、入力エラー 1 件(どの項目が、なぜ)。 */
@@ -65,7 +66,11 @@ export function fetchTasks({ q, priority }: TaskQuery): Promise<Task[]> {
  * 本文つきのリクエスト(POST・PUT)を送り、タスクを受け取る。登録と更新で、共通の処理。
  * 入力が正しくないとき(400)は、kind が validation の ApiError を投げる。
  */
-async function sendTask(method: 'POST' | 'PUT', url: string, body: unknown): Promise<Task> {
+async function sendTask(
+  method: 'POST' | 'PUT' | 'PATCH',
+  url: string,
+  body: unknown,
+): Promise<Task> {
   let response: Response
   try {
     response = await fetch(url, {
@@ -106,6 +111,15 @@ export function createTask(input: NewTask): Promise<Task> {
   if (input.description.trim() !== '') body.description = input.description
   if (input.dueDate !== '') body.dueDate = input.dueDate
   return sendTask('POST', '/api/tasks', body)
+}
+
+/**
+ * タスクを移動する(PATCH /api/tasks/{id}/move)。ドラッグ&ドロップでの並べ替えに使う。
+ * columnId の列の、position の位置(0 が先頭。動かすタスク自身を除いた並びの中での位置)に入れる。
+ * サーバーが、影響する列の並び順を、0 から振り直して、保存する。
+ */
+export function moveTask(id: number, target: MoveTarget): Promise<Task> {
+  return sendTask('PATCH', `/api/tasks/${id}/move`, target)
 }
 
 /**

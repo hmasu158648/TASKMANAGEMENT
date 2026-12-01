@@ -1,6 +1,9 @@
+import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useState } from 'react'
+import { columnDragId, taskDragId } from '../dnd'
 import type { Column as ColumnData, Task } from '../types'
-import { Card } from './Card'
+import { SortableCard } from './SortableCard'
 import { TaskFormDialog } from './TaskFormDialog'
 
 interface Props {
@@ -14,14 +17,39 @@ interface Props {
   onCreated: () => void
   /** カードがクリックされたとき(詳細ダイアログを開くため)。 */
   onOpenTask?: (task: Task) => void
+  /** true のとき、カードをドラッグできない(検索・絞り込み中)。 */
+  dragDisabled?: boolean
+  /** ドラッグ中のカードが、この列の上にあるとき、列を強調する。 */
+  highlighted?: boolean
 }
 
-/** 列 1 つ。列名・カード数・カードの一覧と、「＋タスク追加」を表示する。 */
-export function Column({ column, tasks, filtering, today, onCreated, onOpenTask }: Props) {
+/**
+ * 列 1 つ。列名・カード数・カードの一覧と、「＋タスク追加」を表示する。
+ * カードのドロップ先でもある(空の列や、列の空いている部分にも、ドロップできる)。
+ */
+export function Column({
+  column,
+  tasks,
+  filtering,
+  today,
+  onCreated,
+  onOpenTask,
+  dragDisabled = false,
+  highlighted = false,
+}: Props) {
   const [adding, setAdding] = useState(false)
+  const { setNodeRef } = useDroppable({
+    id: columnDragId(column.id),
+    data: { type: 'column', columnId: column.id },
+    disabled: dragDisabled,
+  })
 
   return (
-    <section aria-label={column.title} className="w-72 shrink-0 rounded-md bg-slate-200 p-2">
+    <section
+      ref={setNodeRef}
+      aria-label={column.title}
+      className={`w-72 shrink-0 rounded-md p-2 ${highlighted ? 'bg-slate-300 ring-2 ring-[#2f4a7a]' : 'bg-slate-200'}`}
+    >
       <header className="mb-2 flex items-center gap-2">
         <h2 className="m-0 text-[15px] font-bold">{column.title}</h2>
         {/* タスク数。丸いバッジにして、列名の右隣に置く */}
@@ -37,11 +65,22 @@ export function Column({ column, tasks, filtering, today, onCreated, onOpenTask 
           {filtering ? '該当するカードはありません' : 'カードがありません'}
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {tasks.map((task) => (
-            <Card key={task.id} task={task} today={today} onOpen={onOpenTask} />
-          ))}
-        </ul>
+        <SortableContext
+          items={tasks.map((task) => taskDragId(task.id))}
+          strategy={verticalListSortingStrategy}
+        >
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {tasks.map((task) => (
+              <SortableCard
+                key={task.id}
+                task={task}
+                today={today}
+                onOpen={onOpenTask}
+                disabled={dragDisabled}
+              />
+            ))}
+          </ul>
+        </SortableContext>
       )}
       <button
         type="button"
