@@ -45,6 +45,17 @@ describe('App', () => {
     expect(taskUrls(fetchMock)).toEqual(['/api/tasks'])
   })
 
+  it('検索・絞り込み中は、並べ替えできないことを案内する', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('要件定義書のレビュー')
+    expect(screen.queryByText(/並べ替えできません/)).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('優先度'), 'HIGH')
+
+    expect(await screen.findByText(/並べ替えできません/)).toBeInTheDocument()
+  })
+
   it('検索語を入れると、入力が止まってから、q を付けて API を呼ぶ', async () => {
     const user = userEvent.setup()
     render(<App />)

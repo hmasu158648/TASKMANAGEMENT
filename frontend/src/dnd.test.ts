@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, resolveDrop } from './dnd'
+import { applyMove, columnDragId, parseDragId, resolveDrop, taskDragId } from './dnd'
 import { columns, makeTask } from './test/fixtures'
 
 // 未着手(1): A0, A1, A2 / 進行中(2): B0, B1 / 完了(3): (空)
@@ -17,6 +17,26 @@ function titles(list: ReturnType<typeof applyMove>, columnId: number): string[] 
     .sort((a, b) => a.position - b.position)
     .map((t) => t.title)
 }
+
+describe('ドラッグの ID', () => {
+  it('タスクと列の ID を作り、元の種類と番号に戻せる', () => {
+    expect(taskDragId(12)).toBe('task-12')
+    expect(columnDragId(3)).toBe('column-3')
+    expect(parseDragId('task-12')).toEqual({ type: 'task', id: 12 })
+    expect(parseDragId(columnDragId(3))).toEqual({ type: 'column', id: 3 })
+  })
+
+  it('タスクと列で、同じ番号でも、ID が重ならない', () => {
+    expect(taskDragId(1)).not.toBe(columnDragId(1))
+  })
+
+  it('形が違う ID は、null', () => {
+    expect(parseDragId('card-1')).toBeNull()
+    expect(parseDragId('task-')).toBeNull()
+    expect(parseDragId('task-1x')).toBeNull()
+    expect(parseDragId(5)).toBeNull()
+  })
+})
 
 describe('resolveDrop(ドロップ先から、移動先を求める)', () => {
   it('列の空いている部分へドロップすると、その列の末尾', () => {

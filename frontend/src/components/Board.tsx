@@ -1,4 +1,23 @@
+import {
+  closestCorners,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { useState } from 'react'
+import { parseDragId, resolveDrop, type DropOver, type MoveTarget } from '../dnd'
 import type { Column as ColumnData, Task } from '../types'
+import { Card } from './Card'
 import { Column } from './Column'
 
 interface Props {
@@ -10,23 +29,148 @@ interface Props {
   onCreated: () => void
   /** カードがクリックされたとき(詳細ダイアログを開くため)。 */
   onOpenTask?: (task: Task) => void
+  /** カードを、ドラッグ&ドロップで動かしたとき。タスクの ID と、移動先(列と位置)。 */
+  onMove?: (taskId: number, target: MoveTarget) => void
 }
 
-/** ボード。列を左から右に並べ、タスクを、それぞれの列(columnId)に振り分ける。 */
-export function Board({ columns, tasks, filtering, today, onCreated, onOpenTask }: Props) {
+/**
+ * ドロップ先の探し方。ポインター(マウスの矢印)が重なっているカードを、優先する。
+ * カードがなければ、重なっている列(空の列や、列の空いている部分)。どれも重ならなければ、いちばん近いもの。
+ */
+const collisionDetection: CollisionDetection = (args) => {
+  const pointerHits = pointerWithin(args)
+  const taskHits = pointerHits.filter((hit) => parseDragId(hit.id)?.type === 'task')
+  if (taskHits.length > 0) return taskHits
+  if (pointerHits.length > 0) return pointerHits
+  return closestCorners(args)
+}
+
+/** 画面の読み上げ(スクリーンリーダー)用の案内。dnd-kit の標準は英語なので、日本語にする。 */
+function makeAnnouncements(tasks: Task[], columns: ColumnData[]): Announcements {
+  const taskTitle = (id: string | number) => {
+    const parsed = parseDragId(id)
+    return tasks.find((t) => parsed?.type === 'task' && t.id === parsed.id)?.title ?? 'カード'
+  }
+  const placeName = (id: string | number) => {
+    const parsed = parseDragId(id)
+    if (parsed?.type === 'column') return columns.find((c) => c.id === parsed.id)?.title ?? '列'
+    return tasks.find((t) => t.id === parsed?.id)?.columnTitle ?? '列'
+  }
+  return {
+    onDragStart: ({ active }) => `「${taskTitle(active.id)}」をつかみました`,
+    onDragOver: ({ active, over }) =>
+      over ? `「${taskTitle(active.id)}」は、「${placeName(over.id)}」の上にあります` : undefined,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `「${taskTitle(active.id)}」を、「${placeName(over.id)}」に置きました`
+        : `「${taskTitle(active.id)}」を、元の場所に戻しました`,
+    onDragCancel: ({ active }) => `「${taskTitle(active.id)}」の移動を、取り消しました`,
+  }
+}
+
+/**
+ * ボード。列を左から右に並べ、タスクを、それぞれの列(columnId)に振り分ける。
+ * カードは、ドラッグ&ドロップで、別の列へ移したり、同じ列の中で並べ替えたりできる(F-20, F-21)。
+ * 検索・絞り込み中(filtering)は、一覧の一部しか見えず、位置を決められないため、ドラッグできない。
+ */
+export function Board({ columns, tasks, filtering, today, onCreated, onOpenTask, onMove }: Props) {
+  const [activeTask, setActiveTask] = useState<Task | null>(null)
+  const [overColumnId, setOverColumnId] = useState<number | null>(null)
+
+  const sensors = useSensors(
+    // マウス: 5px 動かしたときに、ドラッグが始まる(クリックと区別するため)
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // キーボード: Space でつかむ(Enter は、カードを開く操作に使うので、つかむ操作には使わない)
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] },
+    }),
+  )
+
+  /** ドロップした場所(dnd-kit の over)を、resolveDrop に渡す形にする。 */
+  function toDropOver(event: DragEndEvent): DropOver | null {
+    const { active, over } = event
+    if (!over) return null
+    const parsed = parseDragId(over.id)
+    if (!parsed) return null
+    if (parsed.type === 'column') return { type: 'column', id: parsed.id }
+    // カードの上: ドラッグ中のカードの中心が、重なったカードの下半分にあるか(別の列へのドロップで使う)
+    const dragged = active.rect.current.translated
+    const below = dragged
+      ? dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2
+      : false
+    return { type: 'task', id: parsed.id, below }
+  }
+
+  function handleDragStart(event: DragStartEvent) {
+    const parsed = parseDragId(event.active.id)
+    setActiveTask(tasks.find((t) => parsed?.type === 'task' && t.id === parsed.id) ?? null)
+  }
+
+  function handleDragOver(event: DragOverEvent) {
+    const parsed = event.over ? parseDragId(event.over.id) : null
+    if (!parsed) return setOverColumnId(null)
+    setOverColumnId(
+      parsed.type === 'column'
+        ? parsed.id
+        : (tasks.find((t) => t.id === parsed.id)?.columnId ?? null),
+    )
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveTask(null)
+    setOverColumnId(null)
+    const dropOver = toDropOver(event)
+    const active = parseDragId(event.active.id)
+    if (!dropOver || active?.type !== 'task') return
+    const target = resolveDrop(tasks, active.id, dropOver)
+    if (target) onMove?.(active.id, target)
+  }
+
+  function handleDragCancel() {
+    setActiveTask(null)
+    setOverColumnId(null)
+  }
+
   return (
-    <div className="flex items-start gap-3">
-      {columns.map((column) => (
-        <Column
-          key={column.id}
-          column={column}
-          tasks={tasks.filter((task) => task.columnId === column.id)}
-          filtering={filtering}
-          today={today}
-          onCreated={onCreated}
-          onOpenTask={onOpenTask}
-        />
-      ))}
-    </div>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collisionDetection}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+      accessibility={{
+        announcements: makeAnnouncements(tasks, columns),
+        screenReaderInstructions: {
+          draggable:
+            'Space キーでカードをつかみ、矢印キーで動かし、Space キーまたは Enter キーで置きます。Esc キーで取り消します。',
+        },
+      }}
+    >
+      <div className="flex items-start gap-3">
+        {columns.map((column) => (
+          <Column
+            key={column.id}
+            column={column}
+            tasks={tasks.filter((task) => task.columnId === column.id)}
+            filtering={filtering}
+            today={today}
+            onCreated={onCreated}
+            onOpenTask={onOpenTask}
+            dragDisabled={filtering}
+            highlighted={activeTask !== null && overColumnId === column.id}
+          />
+        ))}
+      </div>
+      {/* ドラッグ中に、指に付いてくるカード */}
+      <DragOverlay>
+        {activeTask ? (
+          <ul className="m-0 w-[17rem] list-none p-0">
+            <Card task={activeTask} today={today} handleProps={{ tabIndex: -1 }} />
+          </ul>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   )
 }

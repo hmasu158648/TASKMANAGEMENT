@@ -16,6 +16,16 @@ export type DropOver =
     }
   | { type: 'column'; id: number }
 
+/** dnd-kit に渡す、ドラッグできるもの・置けるものの ID。タスクと列で、番号が重ならないよう、接頭辞を付ける。 */
+export const taskDragId = (taskId: number): string => `task-${taskId}`
+export const columnDragId = (columnId: number): string => `column-${columnId}`
+
+/** dnd-kit の ID(`task-12`、`column-3`)から、種類と番号を取り出す。形が違えば、null。 */
+export function parseDragId(id: string | number): { type: 'task' | 'column'; id: number } | null {
+  const match = /^(task|column)-(\d+)$/.exec(String(id))
+  return match ? { type: match[1] as 'task' | 'column', id: Number(match[2]) } : null
+}
+
 /** 列の中のタスクを、並び順(position)で返す。 */
 function tasksOf(tasks: Task[], columnId: number): Task[] {
   return tasks.filter((t) => t.columnId === columnId).sort((a, b) => a.position - b.position)
