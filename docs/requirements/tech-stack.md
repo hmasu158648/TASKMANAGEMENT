@@ -2,8 +2,8 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.9(下書き) |
-| 更新日 | 2026-11-29 |
+| 版 | 0.10(下書き) |
+| 更新日 | 2026-12-02 |
 | 状態 | レビュー待ち |
 | 上位文書 | [要件定義書](requirements.md) |
 
@@ -31,7 +31,7 @@
 | 作成環境・ビルド | Vite(React + TypeScript のひな形) | 軽く、速い。Next.js を使わない React の、現在の標準的な作り方 |
 | パッケージ管理 | npm(Node.js の LTS 版) | Node.js に標準で付属する。追加の導入が不要 |
 | スタイル(CSS) | Tailwind CSS | 講師の指定。クラス名で見た目を指定でき、Vite と組み合わせやすい |
-| ドラッグ&ドロップ | dnd-kit(第1候補) | React 用で、列間の移動と並び替えを、少ない手間で実現できる |
+| ドラッグ&ドロップ | **dnd-kit**(採用。`@dnd-kit/core`、`@dnd-kit/sortable`、`@dnd-kit/utilities`) | React 用で、列間の移動と並び替えを、少ない手間で実現できる。キーボード操作にも、対応している |
 | 状態管理 | React 標準(useState / useReducer) | 1画面のアプリなので、追加のライブラリは不要 |
 | API 通信 | ブラウザ標準の `fetch` | 追加のライブラリが不要 |
 | テスト | Vitest + React Testing Library | Vite と相性がよく、設定が少ない |
@@ -74,6 +74,9 @@
 | 画面の実行環境 | Node.js | 26.13.1(LTS) | 実行環境(`node -v`)。2026-11-29 に、22.16.0 から更新した |
 | 画面の実行環境 | npm | 11.20.0 | 実行環境(`npm -v`) |
 | 画面 | React / React DOM | 19.3.1(`^19.3.1`) | `package.json` |
+| 画面 | dnd-kit(`@dnd-kit/core`) | 6.3.1(`^6.3.1`) | `package.json` |
+| 画面 | dnd-kit(`@dnd-kit/sortable`) | 10.0.0(`^10.0.0`) | `package.json` |
+| 画面 | dnd-kit(`@dnd-kit/utilities`) | 3.2.2(`^3.2.2`) | `package.json` |
 | 画面 | TypeScript | 7.0.2(`~7.0.2`) | `package.json` |
 | 画面 | Vite | 8.4.0(`^8.4.0`) | `package.json` |
 | 画面 | Tailwind CSS | 4.3.5(`^4.3.5`) | `package.json` |
@@ -83,7 +86,7 @@
 | コードの品質 | Prettier | 3.10.1 以上(`^3.10.1`) | `package.json` |
 
 - Spring Data JPA、Hibernate、Flyway などの、サーバー側のライブラリの版は、Spring Boot 4.0.7 が、まとめて管理している(`build.gradle` では、版を個別に指定していない)。
-- ドラッグ&ドロップ(dnd-kit)は、まだ導入していないため、版は未定。
+- dnd-kit は、React 19 に対応している(peer 依存は、react 16.8 以上)。2026-12-02 に導入した。
 - `docker-compose.yml` には、古い書き方の `version:` の行を書いていない(今の Docker Compose では不要)。
 - 版を上げたときは、この表も更新する。
 
