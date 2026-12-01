@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, fetchColumns, fetchTasks } from './api'
 import { Board } from './components/Board'
 import { Header } from './components/Header'
+import { TaskFormDialog } from './components/TaskFormDialog'
 import type { Column, PriorityFilter, Task } from './types'
 
 /** 入力が止まってから、この時間(ミリ秒)がたつと、検索を始める。 */
@@ -23,6 +24,9 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   // カードを登録するたびに、1 ずつ増やす。変わると、タスクを取得し直す(最新の内容を表示するため)
   const [reloadKey, setReloadKey] = useState(0)
+  // 詳細ダイアログで編集中のタスク。null なら、ダイアログは、閉じている
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const reload = () => setReloadKey((key) => key + 1)
 
   // 入力が止まってから、検索語を確定する(1 文字ごとに API を呼ばないため)
   useEffect(() => {
@@ -85,9 +89,20 @@ export default function App() {
           columns={columns}
           tasks={tasks}
           filtering={filtering}
-          onCreated={() => setReloadKey((key) => key + 1)}
+          onCreated={reload}
+          onOpenTask={setEditingTask}
         />
       </main>
+      {/* カードをクリックすると、詳細ダイアログ(編集)を開く。保存すると、一覧を取得し直す */}
+      {editingTask !== null && (
+        <TaskFormDialog
+          mode="edit"
+          task={editingTask}
+          columns={columns}
+          onClose={() => setEditingTask(null)}
+          onSaved={reload}
+        />
+      )}
     </div>
   )
 }

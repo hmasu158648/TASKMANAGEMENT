@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Column as ColumnData, Task } from '../types'
 import { Card } from './Card'
-import { CardFormDialog } from './CardFormDialog'
+import { TaskFormDialog } from './TaskFormDialog'
 
 interface Props {
   column: ColumnData
@@ -12,10 +12,12 @@ interface Props {
   today?: string
   /** カードを登録できたとき(ボードの一覧を取得し直すため)。 */
   onCreated: () => void
+  /** カードがクリックされたとき(詳細ダイアログを開くため)。 */
+  onOpenTask?: (task: Task) => void
 }
 
 /** 列 1 つ。列名・カード数・カードの一覧と、「＋タスク追加」を表示する。 */
-export function Column({ column, tasks, filtering, today, onCreated }: Props) {
+export function Column({ column, tasks, filtering, today, onCreated, onOpenTask }: Props) {
   const [adding, setAdding] = useState(false)
 
   return (
@@ -37,7 +39,7 @@ export function Column({ column, tasks, filtering, today, onCreated }: Props) {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {tasks.map((task) => (
-            <Card key={task.id} task={task} today={today} />
+            <Card key={task.id} task={task} today={today} onOpen={onOpenTask} />
           ))}
         </ul>
       )}
@@ -49,11 +51,12 @@ export function Column({ column, tasks, filtering, today, onCreated }: Props) {
         ＋タスク追加
       </button>
       {adding && (
-        <CardFormDialog
+        <TaskFormDialog
+          mode="create"
           columnId={column.id}
           columnTitle={column.title}
           onClose={() => setAdding(false)}
-          onCreated={onCreated}
+          onSaved={onCreated}
         />
       )}
     </section>
