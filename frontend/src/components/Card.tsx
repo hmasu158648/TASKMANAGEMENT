@@ -14,6 +14,8 @@ interface Props {
   today?: string
   /** カードを開く(クリックされた)とき。詳細ダイアログを開くために使う。 */
   onOpen?: (task: Task) => void
+  /** 削除ボタン(×)が押されたとき。確認ダイアログを開くために使う。指定しないと、ボタンを表示しない。 */
+  onDelete?: (task: Task) => void
   /** ドラッグ&ドロップ用(SortableCard が渡す)。カードの外側の要素への参照と、動きの見た目。 */
   innerRef?: Ref<HTMLLIElement>
   style?: CSSProperties
@@ -27,11 +29,13 @@ interface Props {
  * カード 1 枚。タイトル・優先度・期限を表示する。期限切れの期限は、赤で強調する(F-05)。
  * クリック(キーボードの Enter・Space も)で、詳細ダイアログを開く(F-02)。
  * 全体を button にしているので、キーボードでも、操作できる。
+ * 右上の「×」で、削除する(F-03)。押すと、確認ダイアログが開く。「×」は、カードを開く・つかむ操作とは、別のボタン。
  */
 export function Card({
   task,
   today = todayString(),
   onOpen,
+  onDelete,
   innerRef,
   style,
   dragging = false,
@@ -42,12 +46,12 @@ export function Card({
     <li
       ref={innerRef}
       style={style}
-      className={`rounded-md bg-white shadow-sm ${dragging ? 'opacity-40' : ''}`}
+      className={`group relative rounded-md bg-white shadow-sm ${dragging ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
         onClick={() => onOpen?.(task)}
-        className="block w-full cursor-pointer rounded-md p-2.5 text-left hover:bg-gray-50"
+        className={`block w-full cursor-pointer rounded-md p-2.5 text-left hover:bg-gray-50 ${onDelete ? 'pr-8' : ''}`}
         {...handleProps}
       >
         <span className="block break-words font-medium">{task.title}</span>
@@ -63,6 +67,17 @@ export function Card({
           )}
         </span>
       </button>
+      {onDelete && (
+        <button
+          type="button"
+          aria-label="タスクを削除"
+          title="削除"
+          onClick={() => onDelete(task)}
+          className="absolute right-1.5 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded text-base leading-none text-gray-400 hover:bg-red-50 hover:text-red-700"
+        >
+          ×
+        </button>
+      )}
     </li>
   )
 }

@@ -8,12 +8,13 @@ interface Props {
   task: Task
   today?: string
   onOpen?: (task: Task) => void
+  onDelete?: (task: Task) => void
   /** true のとき、ドラッグできない(検索・絞り込み中)。 */
   disabled?: boolean
 }
 
 /** ドラッグ&ドロップで並べ替えられるカード。dnd-kit の useSortable で、Card に、つかむ機能を足す。 */
-export function SortableCard({ task, today, onOpen, disabled = false }: Props) {
+export function SortableCard({ task, today, onOpen, onDelete, disabled = false }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: taskDragId(task.id),
     disabled,
@@ -24,6 +25,7 @@ export function SortableCard({ task, today, onOpen, disabled = false }: Props) {
       task={task}
       today={today}
       onOpen={onOpen}
+      onDelete={onDelete}
       innerRef={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       dragging={isDragging}
