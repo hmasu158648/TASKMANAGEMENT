@@ -2,8 +2,8 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.6(下書き) |
-| 更新日 | 2026-12-01 |
+| 版 | 0.7(下書き) |
+| 更新日 | 2026-12-02 |
 | 状態 | レビュー待ち |
 | 上位文書 | [要件定義書](requirements.md) |
 
@@ -41,6 +41,7 @@ erDiagram
 概念ER図は、次のように実装済みです(未決事項 [Q6](requirements.md) で決定)。
 - COLUMN は、`board_column` テーブル(`BoardColumn`)。並び順の選択(`sort_mode`)は、MANUAL / PRIORITY / DUE_DATE(初期値 MANUAL)。初期列「未着手」「進行中」「完了」(F-10)は、マイグレーションで登録する。
 - CARD は、`task` テーブル(`Task`)。`column_id` で、入っている列を参照する。列を削除すると、その列のカードも一緒に削除される(F-13)。
+- カードの並び順(`task.position`)は、**同じ列の中で、重複しない**。DB の UNIQUE 制約(`column_id`、`position`。マイグレーション V5)で守る。重複のチェックは、並べ替えの途中の一時的な重複を許すため、**トランザクションの最後まで先送りする**(遅延チェック)。並べ替えのたびに、影響する列の `position` を、0 から振り直す(欠番・重複なし)。API は、[タスク API](../api/tasks.md) を参照。
 - 概念ER図にない項目として、作成日時(`created_at`)、更新日時(`updated_at`)を追加している。
 - 優先度は、別テーブル `priority`(`PriorityLevel`)にした(V4)。`id`、`code`(HIGH / MEDIUM / LOW)、`name`(高 / 中 / 低)、`sort_order`(優先度順の並び)を持ち、`code`・`name`・`sort_order` は UNIQUE。`task` は、`priority_id`(外部キー)で、これを参照する。初期値は MEDIUM。API の値(HIGH など)は、`priority.code`。タイトルは必須で、100 文字まで、説明は 2000 文字まで(仮)。
 - 図の「CARD.priority」は、概念上の項目。実装では、上のとおり、別テーブルへの参照になっている。
