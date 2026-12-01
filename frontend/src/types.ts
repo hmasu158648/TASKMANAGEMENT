@@ -25,6 +25,16 @@ export interface Task {
   updatedAt: string
 }
 
+/** 登録の入力(POST /api/tasks に送る内容のもと)。説明と期限は、未入力のとき空の文字列。 */
+export interface NewTask {
+  title: string
+  description: string
+  priority: Priority
+  /** 2026-12-31 の形式。未入力なら空の文字列。 */
+  dueDate: string
+  columnId: number
+}
+
 /** 優先度の表示名。 */
 export const PRIORITY_LABEL: Record<Priority, string> = {
   HIGH: '高',
