@@ -14,7 +14,8 @@ export default defineConfig({
     // 開発のとき、/api への通信を、Spring Boot(8080)へ中継する。
     // ブラウザからは、同じ場所(5173)への通信に見えるので、CORS の問題が起きない。
     proxy: {
-      '/api': 'http://localhost:8080',
+      // バックエンドは 127.0.0.1 だけで待ち受けるので、中継先も、番号で指定する(localhost は ::1 になることがある)
+      '/api': 'http://127.0.0.1:8080',
     },
   },
   test: {
