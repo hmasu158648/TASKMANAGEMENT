@@ -7,6 +7,7 @@ import { Card } from './Card'
 interface Props {
   task: Task
   today?: string
+  done?: boolean
   onOpen?: (task: Task) => void
   onDelete?: (task: Task) => void
   /** ドラッグ中の、「ここに入ります」の横線(このカードの、上か下)。 */
@@ -19,6 +20,7 @@ interface Props {
 export function SortableCard({
   task,
   today,
+  done,
   onOpen,
   onDelete,
   marker = null,
@@ -33,6 +35,7 @@ export function SortableCard({
     <Card
       task={task}
       today={today}
+      done={done}
       onOpen={onOpen}
       onDelete={onDelete}
       marker={marker}

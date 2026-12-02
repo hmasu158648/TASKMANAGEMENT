@@ -7,15 +7,19 @@ import {
   moveTask,
   updateColumnSortMode,
 } from './api'
+import { doneColumnId } from './columns'
 import { Board } from './components/Board'
 import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog'
 import { Header } from './components/Header'
 import { TaskFormDialog } from './components/TaskFormDialog'
+import { dueStatus, todayString } from './date'
 import { applyMove, type MoveTarget } from './dnd'
-import type { Column, PriorityFilter, SortMode, Task } from './types'
+import type { Column, DueFilter, PriorityFilter, SortMode, Task } from './types'
 
 /** 入力が止まってから、この時間(ミリ秒)がたつと、検索を始める。 */
 const SEARCH_DELAY_MS = 300
+/** 成功のメッセージを出しておく時間(ミリ秒)。 */
+const NOTICE_MS = 3000
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError && error.kind === 'network') {
@@ -30,6 +34,12 @@ export default function App() {
   const [priority, setPriority] = useState<PriorityFilter>('ALL')
   const [columns, setColumns] = useState<Column[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
+  // 検索・優先度の絞り込み中の、条件なしの一覧(期限の件数と「全 N 件」のため)
+  const [allTasks, setAllTasks] = useState<Task[]>([])
+  const [tasksLoaded, setTasksLoaded] = useState(false)
+  const [dueFilter, setDueFilter] = useState<DueFilter | null>(null)
+  // 追加・保存・削除が成功したときの、短いメッセージ
+  const [notice, setNotice] = useState<string | null>(null)
   // 読み込みのエラーと、保存のエラーは、分けて持つ。保存に失敗したあとの取得し直しが成功しても、保存のエラーを消さないため
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -46,7 +56,8 @@ export default function App() {
   const [columnsKey, setColumnsKey] = useState(0)
 
   /** タスクの登録・編集が、保存できたとき。前の保存エラーを消して、一覧を取得し直す。 */
-  function handleSaved() {
+  function handleSaved(message: string) {
+    setNotice(message)
     setSaveError(null)
     reload()
   }
@@ -89,6 +100,8 @@ export default function App() {
     deleteTask(id)
       .then(() => {
         setTasks((current) => current.filter((t) => t.id !== id))
+        setAllTasks((current) => current.filter((t) => t.id !== id))
+        setNotice('タスクを削除しました')
         setSaveError(null)
         closeDeleteDialogs()
         reload()
@@ -140,6 +153,31 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [query])
 
+  // 成功のメッセージは、しばらくしたら消す
+  useEffect(() => {
+    if (notice === null) return
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const serverFiltering = searchWord.trim() !== '' || priority !== 'ALL'
+
+  // 検索・優先度の絞り込み中は、条件なしの一覧も取得する
+  useEffect(() => {
+    if (!serverFiltering) return
+    let cancelled = false
+    fetchTasks({ q: '', priority: 'ALL' })
+      .then((result) => {
+        if (!cancelled) setAllTasks(result)
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setLoadError(errorMessage(e))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [serverFiltering, reloadKey])
+
   // 列は、最初に取得する。並び順の選択の保存に失敗したときだけ、取得し直す(columnsKey が変わる)
   useEffect(() => {
     let cancelled = false
@@ -162,6 +200,8 @@ export default function App() {
       .then((result) => {
         if (cancelled) return
         setTasks(result)
+        if (searchWord.trim() === '' && priority === 'ALL') setAllTasks(result)
+        setTasksLoaded(true)
         setLoadError(null)
       })
       .catch((e: unknown) => {
@@ -173,7 +213,25 @@ export default function App() {
   }, [searchWord, priority, reloadKey])
 
   const error = saveError ?? loadError
-  const filtering = searchWord.trim() !== '' || priority !== 'ALL'
+  const filtering = serverFiltering || dueFilter !== null
+  const loading = (!tasksLoaded || columns.length === 0) && error === null
+  const today = todayString()
+  const doneId = doneColumnId(columns)
+  const statusOf = (task: Task) => dueStatus(task.dueDate, today, task.columnId === doneId)
+  const everyTask = serverFiltering ? allTasks : tasks
+  const dueCounts = {
+    overdue: everyTask.filter((t) => statusOf(t) === 'overdue').length,
+    soon: everyTask.filter((t) => statusOf(t) === 'soon').length,
+  }
+  const shownTasks = dueFilter === null ? tasks : tasks.filter((t) => statusOf(t) === dueFilter)
+
+  /** 検索・優先度・期限の絞り込みを、まとめて解除する。 */
+  function clearFilters() {
+    setQuery('')
+    setSearchWord('')
+    setPriority('ALL')
+    setDueFilter(null)
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#eef1f5] text-sm text-gray-900">
@@ -182,6 +240,9 @@ export default function App() {
         priority={priority}
         onQueryChange={setQuery}
         onPriorityChange={setPriority}
+        dueCounts={dueCounts}
+        dueFilter={dueFilter}
+        onDueFilterChange={setDueFilter}
       />
       {error !== null && (
         <p
@@ -191,22 +252,45 @@ export default function App() {
           {error}
         </p>
       )}
+      {/* 絞り込み中であることに、気づきやすくする帯。赤と橙は期限の色なので、黄色にする */}
       {filtering && (
-        <p className="mx-4 mt-2.5 text-xs text-gray-600">
-          検索・絞り込み中は、カードを並べ替えできません(一部のカードしか見えないため)。
-        </p>
+        <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-l-8 border-yellow-500 bg-yellow-100 px-4 py-3 shadow-sm">
+          <span aria-hidden="true" className="text-2xl leading-none">
+            🔍
+          </span>
+          <p className="m-0 mr-auto">
+            <strong className="block text-lg text-gray-900">
+              全 {everyTask.length} 件中 {shownTasks.length} 件を表示中
+            </strong>
+            <span className="text-sm text-gray-800">
+              検索・絞り込み中は、カードを並べ替えできません(一部のカードしか見えないため)。
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="cursor-pointer rounded bg-[#2f4a7a] px-4 py-2 font-bold text-white hover:bg-[#274068]"
+          >
+            絞り込みを解除
+          </button>
+        </div>
       )}
       <main className="flex-1 overflow-x-auto p-4">
-        <Board
-          columns={columns}
-          tasks={tasks}
-          filtering={filtering}
-          onCreated={handleSaved}
-          onOpenTask={setEditingTask}
-          onDeleteTask={handleRequestDelete}
-          onMove={handleMove}
-          onChangeSort={handleChangeSort}
-        />
+        {loading ? (
+          <p className="m-0 text-gray-600">読み込み中…</p>
+        ) : (
+          <Board
+            columns={columns}
+            tasks={shownTasks}
+            today={today}
+            filtering={filtering}
+            onCreated={() => handleSaved('タスクを追加しました')}
+            onOpenTask={setEditingTask}
+            onDeleteTask={handleRequestDelete}
+            onMove={handleMove}
+            onChangeSort={handleChangeSort}
+          />
+        )}
       </main>
       {/* カードをクリックすると、詳細ダイアログ(編集)を開く。保存すると、一覧を取得し直す */}
       {editingTask !== null && (
@@ -215,10 +299,16 @@ export default function App() {
           task={editingTask}
           columns={columns}
           onClose={() => setEditingTask(null)}
-          onSaved={handleSaved}
+          onSaved={() => handleSaved('変更を保存しました')}
           onRequestDelete={handleRequestDelete}
         />
       )}
+      {/* 成功のメッセージ。読み上げに伝わるよう、入れ物は、いつも置いておく */}
+      <output aria-label="お知らせ" className="fixed bottom-4 right-4 z-30">
+        {notice !== null && (
+          <p className="m-0 rounded bg-gray-900 px-4 py-2 text-white shadow-lg">{notice}</p>
+        )}
+      </output>
       {/* 削除の確認。詳細ダイアログから開いたときは、その上に重ねて出す(キャンセルすると、詳細ダイアログに戻る) */}
       {deletingTask !== null && (
         <ConfirmDeleteDialog

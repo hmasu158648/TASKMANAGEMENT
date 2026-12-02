@@ -18,6 +18,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
+import { columnAccent, doneColumnId } from '../columns'
 import {
   insertionMarker,
   parseDragId,
@@ -197,6 +198,7 @@ export function Board({
           <Column
             key={column.id}
             column={column}
+            accent={columnAccent(columns, column.id)}
             tasks={tasks.filter((task) => task.columnId === column.id)}
             filtering={filtering}
             today={today}
@@ -214,7 +216,12 @@ export function Board({
       <DragOverlay>
         {activeTask ? (
           <ul className="m-0 w-[17rem] list-none p-0">
-            <Card task={activeTask} today={today} handleProps={{ tabIndex: -1 }} />
+            <Card
+              task={activeTask}
+              today={today}
+              done={activeTask.columnId === doneColumnId(columns)}
+              handleProps={{ tabIndex: -1 }}
+            />
           </ul>
         ) : null}
       </DragOverlay>

@@ -1,17 +1,33 @@
 import type { CSSProperties, HTMLAttributes, Ref } from 'react'
-import { isOverdue, todayString } from '../date'
+import { dueStatus, formatDue, todayString, type DueStatus } from '../date'
 import { PRIORITY_LABEL, type Priority, type Task } from '../types'
 
 const BADGE_STYLE: Record<Priority, string> = {
-  HIGH: 'bg-red-100 text-red-800',
-  MEDIUM: 'bg-amber-100 text-amber-800',
-  LOW: 'bg-green-100 text-green-800',
+  HIGH: 'bg-purple-100 text-purple-900',
+  MEDIUM: 'bg-blue-100 text-blue-900',
+  LOW: 'bg-slate-100 text-slate-700',
+}
+
+/** カード左端の、優先度の色の帯。赤と橙は、期限の警告だけに使う。 */
+const BAR_STYLE: Record<Priority, string> = {
+  HIGH: 'border-l-purple-700',
+  MEDIUM: 'border-l-blue-500',
+  LOW: 'border-l-slate-400',
+}
+
+const DUE_STYLE: Record<DueStatus, string> = {
+  overdue: 'font-bold text-red-700',
+  soon: 'rounded bg-orange-100 px-1 font-bold text-orange-900',
+  later: 'text-gray-600',
+  none: '',
 }
 
 interface Props {
   task: Task
   /** 今日の日付(2026-11-28 の形式)。テストで、日付を固定するために指定できる。 */
   today?: string
+  /** 完了の列のカードか。薄く表示し、期限の警告を出さない。 */
+  done?: boolean
   /** カードを開く(クリックされた)とき。詳細ダイアログを開くために使う。 */
   onOpen?: (task: Task) => void
   /** ドラッグ中の、「ここに入ります」の横線。before: このカードの上の縁、after: 下の縁に、線を引く。 */
@@ -36,6 +52,7 @@ interface Props {
 export function Card({
   task,
   today = todayString(),
+  done = false,
   onOpen,
   onDelete,
   marker = null,
@@ -44,29 +61,30 @@ export function Card({
   dragging = false,
   handleProps,
 }: Props) {
-  const overdue = isOverdue(task.dueDate, today)
   return (
     <li
       ref={innerRef}
       style={style}
-      className={`group relative rounded-md bg-white shadow-sm ${dragging ? 'opacity-40' : ''}`}
+      className={`group relative rounded-md border-l-4 shadow transition-shadow hover:shadow-md ${BAR_STYLE[task.priority]} ${done ? 'bg-slate-50 text-gray-600' : 'bg-white'} ${dragging ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
         onClick={() => onOpen?.(task)}
-        className={`block w-full cursor-pointer rounded-md p-2.5 text-left hover:bg-gray-50 ${onDelete ? 'pr-8' : ''}`}
+        className={`block w-full cursor-pointer rounded-md p-3 text-left ${onDelete ? 'pr-8' : ''}`}
         {...handleProps}
       >
         <span className="block break-words font-medium">{task.title}</span>
-        <span className="mt-1.5 flex items-center gap-2 text-xs">
+        <span className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded px-1.5 py-0.5 font-bold ${BADGE_STYLE[task.priority]}`}>
             優先度 {PRIORITY_LABEL[task.priority]}
           </span>
           {task.dueDate !== null && (
-            <span className={overdue ? 'font-bold text-red-700' : 'text-gray-600'}>
-              期限 {task.dueDate}
-              {overdue && '(期限切れ)'}
+            <span className={DUE_STYLE[dueStatus(task.dueDate, today, done)]}>
+              期限 {formatDue(task.dueDate, today, done)}
             </span>
+          )}
+          {task.description !== null && task.description !== '' && (
+            <span className="text-gray-600">≡ 説明あり</span>
           )}
         </span>
       </button>
