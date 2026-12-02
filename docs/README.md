@@ -20,7 +20,7 @@
 
 | 文書 | 内容 |
 |---|---|
-| [タスク API](api/tasks.md) | タスクの一覧・検索・詳細(GET)、登録(POST)、更新(PUT)、並べ替え(PATCH) |
+| [タスク API](api/tasks.md) | タスクの一覧・検索・詳細(GET)、登録(POST)、更新(PUT)、並べ替え(PATCH)、削除(DELETE) |
 | [列 API](api/columns.md) | 列の一覧(GET)、列ごとの並び順の選択の更新(PATCH) |
 
 ## 基本設計(How:どう作るか)
