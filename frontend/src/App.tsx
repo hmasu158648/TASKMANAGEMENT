@@ -225,6 +225,14 @@ export default function App() {
   }
   const shownTasks = dueFilter === null ? tasks : tasks.filter((t) => statusOf(t) === dueFilter)
 
+  /** 検索・優先度・期限の絞り込みを、まとめて解除する。 */
+  function clearFilters() {
+    setQuery('')
+    setSearchWord('')
+    setPriority('ALL')
+    setDueFilter(null)
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[#eef1f5] text-sm text-gray-900">
       <Header
@@ -244,11 +252,28 @@ export default function App() {
           {error}
         </p>
       )}
+      {/* 絞り込み中であることに、気づきやすくする帯。赤と橙は期限の色なので、黄色にする */}
       {filtering && (
-        <p className="mx-4 mt-2.5 text-xs text-gray-600">
-          全 {everyTask.length} 件中 {shownTasks.length}{' '}
-          件を表示。検索・絞り込み中は、カードを並べ替えできません(一部のカードしか見えないため)。
-        </p>
+        <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-l-8 border-yellow-500 bg-yellow-100 px-4 py-3 shadow-sm">
+          <span aria-hidden="true" className="text-2xl leading-none">
+            🔍
+          </span>
+          <p className="m-0 mr-auto">
+            <strong className="block text-lg text-gray-900">
+              全 {everyTask.length} 件中 {shownTasks.length} 件を表示中
+            </strong>
+            <span className="text-sm text-gray-800">
+              検索・絞り込み中は、カードを並べ替えできません(一部のカードしか見えないため)。
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="cursor-pointer rounded bg-[#2f4a7a] px-4 py-2 font-bold text-white hover:bg-[#274068]"
+          >
+            絞り込みを解除
+          </button>
+        </div>
       )}
       <main className="flex-1 overflow-x-auto p-4">
         {loading ? (

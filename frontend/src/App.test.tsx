@@ -318,6 +318,18 @@ describe('App', () => {
       expect(screen.getByText('予定なし')).toBeInTheDocument()
     })
 
+    it('「絞り込みを解除」で、絞り込みをまとめて解除する', async () => {
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findByText('要件定義書のレビュー')
+      await user.selectOptions(screen.getByLabelText('優先度'), 'HIGH')
+
+      await user.click(screen.getByRole('button', { name: '絞り込みを解除' }))
+
+      expect(screen.getByLabelText('優先度')).toHaveValue('ALL')
+      expect(screen.queryByText(/並べ替えできません/)).not.toBeInTheDocument()
+    })
+
     it('検索の「×」で、検索語を消せる', async () => {
       const user = userEvent.setup()
       render(<App />)
