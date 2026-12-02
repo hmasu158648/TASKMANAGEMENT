@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs の除外設定。除外するときは、必ず理由を書く。 -->
+<FindBugsFilter>
+    <!--
+      EI_EXPOSE_REP / EI_EXPOSE_REP2: 「受け取った(返す)オブジェクトを、コピーせずに持つ」という指摘。
+      このアプリでの該当は、Spring が渡す部品(Repository など)の保持と、JPA のエンティティ同士の参照で、
+      同じものを共有するのが正しい作り方のため、除外する。
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>

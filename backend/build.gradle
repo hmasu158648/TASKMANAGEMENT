@@ -2,6 +2,9 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.0.7'
     id 'io.spring.dependency-management' version '1.1.7'
+    // 検査の道具(./gradlew check で実行される)
+    id 'com.github.spotbugs' version '6.5.13'
+    id 'com.diffplug.spotless' version '8.11.0'
 }
 
 group = 'com.example'
@@ -31,6 +34,35 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// --- 品質の検査 ---
+// 1. コンパイラの警告を、すべて出し、警告があれば失敗にする
+//    (processing: 注釈の処理系に関する通知は、不具合ではないので除く)
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:all,-processing', '-Werror']
+}
+
+// 2. SpotBugs: コンパイル結果から、不具合になりやすい書き方を探す
+spotbugs {
+    excludeFilter = file('config/spotbugs/exclude.xml')
+}
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+    reports {
+        html.required = true
+    }
+}
+
+// 3. Spotless: 使っていない import、行末の空白、ファイル末尾の改行を確認する(全体の自動整形はしない)
+//    直すときは ./gradlew spotlessApply
+spotless {
+    // 改行コード(CRLF / LF)は、Git の設定に任せるため、検査しない
+    lineEndings = com.diffplug.spotless.LineEnding.PRESERVE
+    java {
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }
 
 tasks.named('test') {
