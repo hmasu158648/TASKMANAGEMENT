@@ -1,8 +1,23 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import type { Board } from './components/Board'
 import { columns, makeTask, tasks } from './test/fixtures'
+
+/** Board に渡された、最新の props(ドラッグの代わりに、onMove を呼ぶために使う)。 */
+let boardProps: ComponentProps<typeof Board>
+
+vi.mock('./components/Board', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./components/Board')>()
+  return {
+    Board: (props: ComponentProps<typeof actual.Board>) => {
+      boardProps = props
+      return <actual.Board {...props} />
+    },
+  }
+})
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -268,6 +283,30 @@ describe('App', () => {
         ),
       )
       expect(todoTitles()).toEqual(['A低', 'B高', 'C中'])
+    })
+  })
+
+  describe('カードの移動の保存(F-30)', () => {
+    it('保存に失敗したときのエラーは、一覧を取得し直したあとも、消えない', async () => {
+      fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/columns') return Promise.resolve(jsonResponse(columns))
+        if (init?.method === 'PATCH') return Promise.resolve(jsonResponse({}, 500))
+        if (url === '/api/tasks') return Promise.resolve(jsonResponse(tasks))
+        return Promise.resolve(jsonResponse({}, 404))
+      })
+      render(<App />)
+      await screen.findByText('要件定義書のレビュー')
+
+      // ドラッグは、テスト環境(jsdom)で再現できないため、Board の onMove を、直接呼ぶ
+      act(() => boardProps.onMove!(tasks[0].id, { columnId: 3, position: 0 }))
+
+      await waitFor(() =>
+        expect(taskUrls(fetchMock).filter((u) => u === '/api/tasks')).toHaveLength(2),
+      )
+      // 取得し直した結果が、画面に反映されるのを待つ
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+      expect(screen.getByRole('alert')).toHaveTextContent('保存できませんでした')
     })
   })
 

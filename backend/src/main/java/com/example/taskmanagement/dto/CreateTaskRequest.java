@@ -18,13 +18,13 @@ public record CreateTaskRequest(
         @Size(max = 2000, message = "説明は 2000 文字以内で入力してください")
         String description,
 
-        /** 省略したときは、MEDIUM(中)にする。 */
+        /* 省略したときは、MEDIUM(中)にする。 */
         Priority priority,
 
-        /** 期限日(2026-12-31 の形式)。省略できる。 */
+        /* 期限日(2026-12-31 の形式)。省略できる。 */
         LocalDate dueDate,
 
-        /** 追加する列の ID。 */
+        /* 追加する列の ID。 */
         @NotNull(message = "列を指定してください")
         Long columnId) {
 }

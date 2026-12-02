@@ -1,8 +1,42 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y", "import", "vitest", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    // 今の React(新しい JSX の変換)では、React の import は不要
+    "react/react-in-jsx-scope": "off",
+    // CSS と、テスト用の拡張は、読み込むだけで使う
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css", "@testing-library/**"] }],
+    // テストの vi.fn() に、毎回、型を書くことは求めない
+    "vitest/require-mock-type-parameters": "off",
+    // 画面の操作の then は、値を返さない
+    "promise/always-return": "off"
+  },
+  "overrides": [
+    {
+      // reloadKey・columnsKey は、取得し直すための番号として、依存に入れている(意図的)
+      "files": ["src/App.tsx"],
+      "rules": { "react/exhaustive-effect-dependencies": "off" }
+    },
+    {
+      // 自作ダイアログの指摘(<dialog> 要素への作り直しは、今後の改善)。autoFocus は、開いた直後に入力できるようにするため
+      "files": ["src/components/TaskFormDialog.tsx", "src/components/ConfirmDeleteDialog.tsx"],
+      "rules": {
+        "jsx-a11y/no-static-element-interactions": "off",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "jsx-a11y/no-autofocus": "off"
+      }
+    },
+    {
+      // 並び順ボタンのまとまりは、見た目の都合で fieldset を使わず、role="group" にしている
+      "files": ["src/components/Column.tsx"],
+      "rules": { "jsx-a11y/prefer-tag-over-role": "off" }
+    }
+  ]
 }

@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# 画面(フロントエンド)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+タスク管理アプリの画面です。React + TypeScript で作り、Vite で動かします。
 
-Currently, two official plugins are available:
+起動の手順と、全体の説明は、[リポジトリ直下の README](../README.md) にあります。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## コマンド(Windows では PowerShell で実行)
 
-## React Compiler
+| コマンド | 内容 |
+|---|---|
+| `npm run dev` | 開発サーバーを起動する(5173 番) |
+| `npm run check` | 検査・書式の確認・ビルド・テストを、まとめて実行する |
+| `npm run lint` | コードの検査(oxlint。設定は `.oxlintrc.json`) |
+| `npm run format` | 書式を整える(Prettier) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## フォルダの構成(src)
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| 場所 | 内容 |
+|---|---|
+| `App.tsx` | 画面全体の状態と、API の呼び出し |
+| `api.ts` | サーバーとの通信 |
+| `components/` | 画面の部品 |
+| `dnd.ts`、`sort.ts`、`date.ts` | 画面に依存しない計算 |

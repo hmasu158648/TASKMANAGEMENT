@@ -33,14 +33,21 @@ public class TaskService {
                     .thenComparingInt(Task::getPosition)
                     .thenComparing(Task::getId);
 
-    /** 優先度順(高→中→低)。priority テーブルの sort_order(小さいほど高い)で並べる。 */
-    private static final Comparator<Task> PRIORITY_ORDER =
-            Comparator.comparingInt((Task t) -> t.getPriority().getSortOrder()).thenComparing(MANUAL_ORDER);
+    /** 優先度(高→中→低)。priority テーブルの sort_order(小さいほど高い)で比べる。 */
+    private static final Comparator<Task> BY_PRIORITY =
+            Comparator.comparingInt((Task t) -> t.getPriority().getSortOrder());
 
-    /** 期限順(近い順。期限なしは最後)。 */
+    /** 期限(近い順。期限なしは最後)。 */
+    private static final Comparator<Task> BY_DUE_DATE =
+            Comparator.comparing(Task::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    /** 優先度順。同じ優先度の中は、期限が近い順(F-42。画面の sort.ts と同じ決まり)。 */
+    private static final Comparator<Task> PRIORITY_ORDER =
+            BY_PRIORITY.thenComparing(BY_DUE_DATE).thenComparing(MANUAL_ORDER);
+
+    /** 期限順。同じ期限の中は、優先度が高い順(F-42。画面の sort.ts と同じ決まり)。 */
     private static final Comparator<Task> DUE_DATE_ORDER =
-            Comparator.comparing(Task::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(MANUAL_ORDER);
+            BY_DUE_DATE.thenComparing(BY_PRIORITY).thenComparing(MANUAL_ORDER);
 
     private final TaskRepository taskRepository;
     private final BoardColumnRepository boardColumnRepository;

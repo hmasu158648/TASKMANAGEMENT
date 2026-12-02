@@ -53,7 +53,6 @@ class TaskUpdateControllerTest {
     Task a1;
     Task a2;
     Task b0;
-    Task b1;
 
     @BeforeEach
     void setUp() {
@@ -65,7 +64,7 @@ class TaskUpdateControllerTest {
         a1 = task("A1", colA, 1);
         a2 = task("A2", colA, 2);
         b0 = task("B0", colB, 0);
-        b1 = task("B1", colB, 1);
+        task("B1", colB, 1);
     }
 
     private Task task(String title, BoardColumn column, int position) {

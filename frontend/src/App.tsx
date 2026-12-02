@@ -30,7 +30,9 @@ export default function App() {
   const [priority, setPriority] = useState<PriorityFilter>('ALL')
   const [columns, setColumns] = useState<Column[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
-  const [error, setError] = useState<string | null>(null)
+  // 読み込みのエラーと、保存のエラーは、分けて持つ。保存に失敗したあとの取得し直しが成功しても、保存のエラーを消さないため
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   // カードを登録するたびに、1 ずつ増やす。変わると、タスクを取得し直す(最新の内容を表示するため)
   const [reloadKey, setReloadKey] = useState(0)
   // 詳細ダイアログで編集中のタスク。null なら、ダイアログは、閉じている
@@ -43,6 +45,12 @@ export default function App() {
   // 列を取得し直すための番号(並び順の選択の保存に失敗したとき、元の選択に戻すため)
   const [columnsKey, setColumnsKey] = useState(0)
 
+  /** タスクの登録・編集が、保存できたとき。前の保存エラーを消して、一覧を取得し直す。 */
+  function handleSaved() {
+    setSaveError(null)
+    reload()
+  }
+
   /**
    * 列の並び順のボタン(手動・優先度順・期限順)が押されたとき(F-42)。
    * まず、画面の選択を、すぐ切り替える(表示だけの並び替え。カードの手動の順番は、変わらない)。
@@ -51,9 +59,9 @@ export default function App() {
   function handleChangeSort(columnId: number, sortMode: SortMode) {
     setColumns((current) => current.map((c) => (c.id === columnId ? { ...c, sortMode } : c)))
     updateColumnSortMode(columnId, sortMode)
-      .then(() => setError(null))
+      .then(() => setSaveError(null))
       .catch((e: unknown) => {
-        setError(
+        setSaveError(
           e instanceof ApiError && e.kind === 'network'
             ? 'サーバーに接続できません'
             : '保存できませんでした',
@@ -81,7 +89,7 @@ export default function App() {
     deleteTask(id)
       .then(() => {
         setTasks((current) => current.filter((t) => t.id !== id))
-        setError(null)
+        setSaveError(null)
         closeDeleteDialogs()
         reload()
       })
@@ -115,9 +123,9 @@ export default function App() {
   function handleMove(taskId: number, target: MoveTarget) {
     setTasks((current) => applyMove(columns, current, taskId, target))
     moveTask(taskId, target)
-      .then(() => setError(null))
+      .then(() => setSaveError(null))
       .catch((e: unknown) => {
-        setError(
+        setSaveError(
           e instanceof ApiError && e.kind === 'network'
             ? 'サーバーに接続できません'
             : '保存できませんでした',
@@ -140,7 +148,7 @@ export default function App() {
         if (!cancelled) setColumns(result)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(errorMessage(e))
+        if (!cancelled) setLoadError(errorMessage(e))
       })
     return () => {
       cancelled = true
@@ -154,16 +162,17 @@ export default function App() {
       .then((result) => {
         if (cancelled) return
         setTasks(result)
-        setError(null)
+        setLoadError(null)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(errorMessage(e))
+        if (!cancelled) setLoadError(errorMessage(e))
       })
     return () => {
       cancelled = true
     }
   }, [searchWord, priority, reloadKey])
 
+  const error = saveError ?? loadError
   const filtering = searchWord.trim() !== '' || priority !== 'ALL'
 
   return (
@@ -192,7 +201,7 @@ export default function App() {
           columns={columns}
           tasks={tasks}
           filtering={filtering}
-          onCreated={reload}
+          onCreated={handleSaved}
           onOpenTask={setEditingTask}
           onDeleteTask={handleRequestDelete}
           onMove={handleMove}
@@ -206,7 +215,7 @@ export default function App() {
           task={editingTask}
           columns={columns}
           onClose={() => setEditingTask(null)}
-          onSaved={reload}
+          onSaved={handleSaved}
           onRequestDelete={handleRequestDelete}
         />
       )}

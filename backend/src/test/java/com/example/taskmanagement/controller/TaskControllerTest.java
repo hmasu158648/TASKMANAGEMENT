@@ -142,20 +142,21 @@ class TaskControllerTest {
 
     @Test
     void 優先度順は高中低の順に並ぶ() throws Exception {
-        // 同じ優先度の中では、手動の並び順
+        // 同じ優先度の中では、期限が近い順(期限なしは最後)
         mvc.perform(get("/api/tasks").param("q", MARK).param("sort", "PRIORITY"))
                 .andExpect(jsonPath("$[*].title", contains(
                         "[test] 資料作成", "[test] 100X",
                         "[test] 会議の準備", "[test] 100%達成",
-                        "[test] Review plan", "[test] レポート")));
+                        "[test] レポート", "[test] Review plan")));
     }
 
     @Test
     void 期限順は近い順で期限なしは最後() throws Exception {
+        // 同じ期限(期限なし)の中では、優先度が高い順
         mvc.perform(get("/api/tasks").param("q", MARK).param("sort", "DUE_DATE"))
                 .andExpect(jsonPath("$[*].title", contains(
                         "[test] レポート", "[test] 会議の準備", "[test] 資料作成", "[test] 100%達成",
-                        "[test] Review plan", "[test] 100X")));
+                        "[test] 100X", "[test] Review plan")));
     }
 
     @Test

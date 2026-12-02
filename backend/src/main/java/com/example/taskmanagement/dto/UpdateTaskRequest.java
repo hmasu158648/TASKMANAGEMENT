@@ -22,10 +22,10 @@ public record UpdateTaskRequest(
         @NotNull(message = "優先度を指定してください")
         Priority priority,
 
-        /** 期限日(2026-12-31 の形式)。null なら、期限なし。 */
+        /* 期限日(2026-12-31 の形式)。null なら、期限なし。 */
         LocalDate dueDate,
 
-        /**
+        /*
          * 所属する列(ステータス)。今の列から変わると、移動先の列の末尾に入る。
          * 変えないときは、今の列の ID を、そのまま送る。
          */
