@@ -88,7 +88,9 @@ docker compose down
 
 | 対象 | コマンド |
 |---|---|
+| バックエンドのテストと検査(まとめて) | `cd backend` → `./gradlew check` |
 | バックエンドのテスト | `cd backend` → `./gradlew test` |
+| 画面のテストと検査(まとめて) | `cd frontend` → `npm run check` |
 | フロントエンドのテスト | `cd frontend` → `npm run test` |
 | コードの検査(oxlint) | `npm run lint` |
 | 書式の確認(Prettier) | `npm run format:check` |

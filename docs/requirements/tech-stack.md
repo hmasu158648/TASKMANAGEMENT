@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.10(下書き) |
+| 版 | 0.11(下書き) |
 | 更新日 | 2026-12-02 |
 | 状態 | レビュー待ち |
 | 上位文書 | [要件定義書](requirements.md) |
@@ -49,6 +49,7 @@
 | 入力チェック | Bean Validation(Spring Boot Starter Validation) | タイトル必須などのチェック(F-04)を、サーバー側でも行う |
 | テーブルの作成・変更 | Flyway(定義は `backend/src/main/resources/db/migration/` に `V1__init.sql`、`V2__create_task.sql` の形式で置く) | テーブルの定義を、ファイルで管理できる。起動時に、未適用のものだけが自動で適用される。適用済みのファイルは書き換えず、変更は新しい番号のファイルで追加する。Hibernate は `ddl-auto: validate` とし、テーブルは作らず、エンティティとの一致を確認するだけにしている |
 | テスト | JUnit 5 + Spring Boot Test | Spring Boot に標準で含まれる |
+| コードの品質 | コンパイラの警告(`-Xlint`、警告は失敗)、**SpotBugs**、**Spotless** | `./gradlew check` で、テストと一緒に実行する。SpotBugs は不具合になりやすい書き方を探し、Spotless は未使用の import や行末の空白を確認する |
 | 設定の管理 | `application.yml` | 接続先などを、プログラムと分けて管理する |
 
 ### 2.3 開発・運用の環境
@@ -57,7 +58,7 @@
 | PostgreSQL の起動 | Docker Compose(リポジトリ直下の `docker-compose.yml`、イメージ `postgres:17`、データは名前付きボリューム `pgdata` に保存) | `docker compose up -d` で起動できる。PC に直接インストールする方法でも可(接続先は同じ localhost:5432) |
 | バックアップ | `pg_dump`(PostgreSQL の標準ツール) | データベースを、ファイルに書き出せる |
 | バージョン管理 | Git + GitHub | すでに使っている |
-| 開発のときの通信 | Vite の開発サーバーから、Spring Boot の API へ中継する。**加えて、バックエンドに最小限の CORS 設定を入れている**(`backend/.../config/CorsConfig.java`) | 画面(例:5173 番)とサーバー(例:8080 番)を、別々に動かしながら開発できる。中継を使えば、CORS は不要だが、中継を使わず直接呼ぶ場合や、将来の公開に備えて、入れておく。許可するオリジンは、`app.cors.allowed-origins`(環境変数 `CORS_ALLOWED_ORIGINS`)で変えられ、既定は `http://localhost:5173`。許可するメソッドは、今は `GET`(と事前確認の `OPTIONS`)だけで、登録・更新・削除の API を作るときに広げる |
+| 開発のときの通信 | Vite の開発サーバーから、Spring Boot の API へ中継する。**加えて、バックエンドに最小限の CORS 設定を入れている**(`backend/.../config/CorsConfig.java`) | 画面(例:5173 番)とサーバー(例:8080 番)を、別々に動かしながら開発できる。中継を使えば、CORS は不要だが、中継を使わず直接呼ぶ場合や、将来の公開に備えて、入れておく。許可するオリジンは、`app.cors.allowed-origins`(環境変数 `CORS_ALLOWED_ORIGINS`)で変えられ、既定は `http://localhost:5173`。許可するメソッドは、`GET`、`POST`、`PUT`、`PATCH`、`DELETE`(と事前確認の `OPTIONS`) |
 
 ### 2.4 使用しているバージョン一覧(2026-11-29 時点)
 
@@ -84,6 +85,8 @@
 | 画面のテスト | React Testing Library | 16.3.3(`^16.3.3`) | `package.json` |
 | コードの品質 | oxlint | 1.94.0 以上(`^1.94.0`) | `package.json` |
 | コードの品質 | Prettier | 3.10.1 以上(`^3.10.1`) | `package.json` |
+| コードの品質 | SpotBugs(Gradle プラグイン) | 6.5.13 | `build.gradle` |
+| コードの品質 | Spotless(Gradle プラグイン) | 8.11.0 | `build.gradle` |
 
 - Spring Data JPA、Hibernate、Flyway などの、サーバー側のライブラリの版は、Spring Boot 4.0.7 が、まとめて管理している(`build.gradle` では、版を個別に指定していない)。
 - dnd-kit は、React 19 に対応している(peer 依存は、react 16.8 以上)。2026-12-02 に導入した。
@@ -102,7 +105,7 @@
    npm install      # 最初の 1 回と、ライブラリを足したときだけ
    npm run dev
    ```
-   - テスト: `npm run test`、コードの検査: `npm run lint`、書式の確認: `npm run format:check`、ビルド: `npm run build`。
+   - テスト: `npm run test`、コードの検査: `npm run lint`、書式の確認: `npm run format:check`、ビルド: `npm run build`。まとめて実行: `npm run check`。サーバー側は `./gradlew check`。
    - Windows では、Git Bash ではなく、**PowerShell** で実行する(Git Bash だと、パスの表記の違いで、テストが動かないことがある)。
 4. 止めるときは、画面とサーバーを終了し(`Ctrl + C`)、`docker compose down` を実行する(データは `pgdata` に残る)。
 
