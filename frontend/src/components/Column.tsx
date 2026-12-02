@@ -1,6 +1,7 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { useState } from 'react'
+import type { ColumnAccent } from '../columns'
 import { columnDragId, taskDragId, type InsertionMarker } from '../dnd'
 import { sortTasks } from '../sort'
 import type { Column as ColumnData, SortMode, Task } from '../types'
@@ -14,7 +15,15 @@ const SORT_BUTTONS: { mode: SortMode; label: string; description: string }[] = [
   { mode: 'DUE_DATE', label: '期限順', description: '期限が近い順(期限なしは最後)' },
 ]
 
+const ACCENT_STYLE: Record<ColumnAccent, string> = {
+  start: 'border-t-slate-500',
+  middle: 'border-t-blue-600',
+  done: 'border-t-green-600',
+}
+
 interface Props {
+  /** 見出しの色の線の種類。done の列のカードは、完了として表示する。 */
+  accent?: ColumnAccent
   column: ColumnData
   /** この列のカード(API が返した並び順 = 手動の並び順のまま)。表示の順は、並び順の選択に従って、この中で整える。 */
   tasks: Task[]
@@ -46,6 +55,7 @@ interface Props {
  */
 export function Column({
   column,
+  accent = 'middle',
   tasks,
   filtering,
   today,
@@ -72,7 +82,7 @@ export function Column({
     <section
       ref={setNodeRef}
       aria-label={column.title}
-      className={`w-80 shrink-0 rounded-md p-2 ${highlighted ? 'bg-slate-300 ring-2 ring-[#2f4a7a]' : 'bg-slate-200'}`}
+      className={`w-80 shrink-0 rounded-md border-t-4 p-2 ${ACCENT_STYLE[accent]} ${highlighted ? 'bg-slate-300 ring-2 ring-[#2f4a7a]' : 'bg-slate-200'}`}
     >
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="m-0 text-[15px] font-bold">{column.title}</h2>
@@ -132,6 +142,7 @@ export function Column({
                 key={task.id}
                 task={task}
                 today={today}
+                done={accent === 'done'}
                 onOpen={onOpenTask}
                 onDelete={onDeleteTask}
                 marker={markerOf(task)}

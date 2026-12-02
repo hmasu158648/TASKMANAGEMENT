@@ -78,10 +78,11 @@ describe('App', () => {
 
     await user.type(screen.getByLabelText('タイトルで検索'), 'レポート')
 
-    await waitFor(() => expect(taskUrls(fetchMock)).toHaveLength(2))
-    // 1 文字ごとには、呼ばない(最初の 1 回と、検索の 1 回だけ)
-    const [, searchUrl] = taskUrls(fetchMock)
-    expect(new URL(searchUrl, 'http://localhost').searchParams.get('q')).toBe('レポート')
+    // 最初の 1 回、検索の 1 回、期限の件数のための条件なしの 1 回。1 文字ごとには、呼ばない
+    await waitFor(() => expect(taskUrls(fetchMock)).toHaveLength(3))
+    const searchUrls = taskUrls(fetchMock).filter((u) => u.includes('?'))
+    expect(searchUrls).toHaveLength(1)
+    expect(new URL(searchUrls[0], 'http://localhost').searchParams.get('q')).toBe('レポート')
     expect(await screen.findByText('レポートを提出する')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('要件定義書のレビュー')).not.toBeInTheDocument())
   })
@@ -283,6 +284,59 @@ describe('App', () => {
         ),
       )
       expect(todoTitles()).toEqual(['A低', 'B高', 'C中'])
+    })
+  })
+
+  describe('画面の改善(F-07 ほか)', () => {
+    it('取得できるまでは「読み込み中…」を表示する', async () => {
+      render(<App />)
+      expect(screen.getByText('読み込み中…')).toBeInTheDocument()
+      expect(await screen.findByText('要件定義書のレビュー')).toBeInTheDocument()
+      expect(screen.queryByText('読み込み中…')).not.toBeInTheDocument()
+    })
+
+    it('期限切れの件数を押すと、そのカードだけを表示し、もう一度押すと戻る', async () => {
+      const late = makeTask({ id: 1, title: '遅れている', dueDate: '2000-01-01' })
+      const done = makeTask({ id: 2, title: '終わった', dueDate: '2000-01-01', columnId: 3 })
+      const other = makeTask({ id: 3, title: '予定なし', position: 1 })
+      fetchMock.mockImplementation((input: RequestInfo | URL) =>
+        Promise.resolve(
+          jsonResponse(String(input) === '/api/columns' ? columns : [late, other, done]),
+        ),
+      )
+      const user = userEvent.setup()
+      render(<App />)
+      const button = await screen.findByRole('button', { name: '期限切れ 1件' })
+
+      await user.click(button)
+      expect(screen.getByText('遅れている')).toBeInTheDocument()
+      expect(screen.queryByText('予定なし')).not.toBeInTheDocument()
+      expect(screen.queryByText('終わった')).not.toBeInTheDocument()
+      expect(screen.getByText(/全 3 件中 1 件を表示/)).toBeInTheDocument()
+
+      await user.click(button)
+      expect(screen.getByText('予定なし')).toBeInTheDocument()
+    })
+
+    it('検索の「×」で、検索語を消せる', async () => {
+      const user = userEvent.setup()
+      render(<App />)
+      await user.type(screen.getByLabelText('タイトルで検索'), 'レポート')
+      await user.click(screen.getByRole('button', { name: '検索をクリア' }))
+      expect(screen.getByLabelText('タイトルで検索')).toHaveValue('')
+    })
+
+    it('削除に成功すると、メッセージを表示する', async () => {
+      fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }))
+        return Promise.resolve(jsonResponse(String(input) === '/api/columns' ? columns : tasks))
+      })
+      const user = userEvent.setup()
+      render(<App />)
+      const card = (await screen.findByText('要件定義書のレビュー')).closest('li')!
+      await user.click(within(card).getByRole('button', { name: 'タスクを削除' }))
+      await user.click(screen.getByRole('button', { name: '削除する' }))
+      expect(await screen.findByText('タスクを削除しました')).toBeInTheDocument()
     })
   })
 

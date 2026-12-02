@@ -4,6 +4,9 @@ export type Priority = 'HIGH' | 'MEDIUM' | 'LOW'
 /** 優先度の絞り込み。ALL は、絞り込まない。 */
 export type PriorityFilter = Priority | 'ALL'
 
+/** 期限の絞り込み(F-07)。overdue: 期限切れ、soon: 期限が近い。 */
+export type DueFilter = 'overdue' | 'soon'
+
 /** 列ごとの並び順の選択(F-42)。手動 / 優先度順 / 期限順。表示の並び替えだけで、保存された手動の順番は、変えない。 */
 export type SortMode = 'MANUAL' | 'PRIORITY' | 'DUE_DATE'
 
