@@ -1,20 +1,60 @@
-# タスク管理アプリ(Trello 風)
+<div align="center">
 
-タスクを「カード」にして、「列」(未着手 / 進行中 / 完了)に並べて管理する、**個人用のタスク管理アプリ**です。期限・優先度・進み具合を、1 つの画面で、一目で把握できることを目指しています。
+# 📋 タスク管理アプリ(Trello 風)
 
-自分の PC(localhost)だけで動かします。インターネットには公開しません。
+**期限・優先度・進み具合を、1 つの画面で、一目で把握する**<br>
+個人用のタスク管理アプリです。
 
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0-6DB33F?logo=springboot&logoColor=white)
+![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+
+[画面](#-画面) ・ [主な機能](#-主な機能) ・ [構成](#-システム構成) ・ [使っている技術](#-使っている技術) ・ [起動の手順](#-起動の手順) ・ [ドキュメント](#-ドキュメント)
+
+</div>
+
+---
+
+タスクを「カード」にして、「列」(未着手 / 進行中 / 完了)に並べて管理します。<br>
+現時点では、自分の PC(localhost)だけで動かしています。
+
+> [!NOTE]
 > スクールの課題として、要件定義から、段階的に作っています。要件の全体は、[要件定義書](docs/requirements/requirements.md)にあります。
 
-## 現在の状況(2026-12-02 時点)
+## 🖼 画面
 
-| 部分 | できていること | これから |
-|---|---|---|
-| バックエンド(API) | タスクの一覧・検索・詳細、**登録・更新・並べ替え**(列の移動を含む)**・削除**(物理削除)。列の一覧と、列ごとの並び順の選択の更新。テストデータの投入 | 列の追加・名前変更・削除 |
-| フロントエンド(画面) | 列とカードの表示、タイトル検索、優先度の絞り込み、**タスクの追加・編集(詳細ダイアログ)・削除(確認ダイアログつき)、ドラッグ&ドロップでの移動・並び替え(入る場所を横線で表示)、列ごとの並び替え(手動・優先度順・期限順)、期限の強調と件数での絞り込み** | 列の追加・名前変更・削除 |
-| データベース | PostgreSQL を Docker で起動。テーブルは Flyway で管理 | — |
+<p align="center">
+  <img src="docs/images/board.png" alt="ボード画面。未着手・進行中・完了の 3 つの列にカードが並び、上部に期限切れの件数、検索欄、優先度の絞り込みがある" width="900">
+</p>
 
-## 使っている技術
+<p align="center"><sub>開発用のテストデータを表示したボード画面</sub></p>
+
+## ✨ 主な機能
+
+| 機能 | 内容 |
+|---|---|
+| 🗂 **ボード表示** | 「未着手」「進行中」「完了」の列に、カードを並べて表示 |
+| ✏️ **タスクの追加・編集・削除** | 追加ダイアログと詳細ダイアログで入力。削除の前には、確認を表示 |
+| 🖱 **ドラッグ&ドロップ** | 列の間の移動と、列内の並び替え。入る場所は、横線で表示 |
+| ↕️ **列ごとの並び替え** | 「手動」「優先度順」「期限順」を、列ごとに選択(選択は保存される) |
+| ⏰ **期限の強調** | 期限切れと、3 日以内のカードを色で強調。件数を押すと絞り込み |
+| 🔍 **検索と絞り込み** | タイトル検索と、優先度の絞り込み |
+| 💾 **自動保存** | 操作のたびに、データベースへ保存 |
+
+> **今後の予定**: 列の追加・名前変更・削除は、今の課題では扱わないため、**保留**(未実装)です。
+
+## 🧩 システム構成
+
+```mermaid
+flowchart LR
+    U["🧑 ブラウザ"] --> F["画面<br>React + Vite<br>:5173"]
+    F -->|"REST API (JSON)"| B["サーバー<br>Spring Boot<br>:8080"]
+    B -->|"JPA / Flyway"| D[("PostgreSQL<br>Docker<br>:5432")]
+```
+
+## 🛠 使っている技術
 
 | 区分 | 技術 |
 |---|---|
@@ -24,7 +64,9 @@
 
 バージョンの一覧と、選んだ理由は、[技術選定](docs/requirements/tech-stack.md)にあります。
 
-## 必要な環境
+## 🚀 起動の手順
+
+### 必要な環境
 
 | 道具 | 内容 |
 |---|---|
@@ -33,9 +75,8 @@
 | Node.js 26(LTS)と npm | フロントエンドを動かす |
 | Git | ソースの管理 |
 
-## 起動の手順
-
-ポートは**固定**です。別のポートでは、起動しないでください(画面の通信が、この番号を前提にしているため)。
+> [!IMPORTANT]
+> ポートは**固定**です。別のポートでは、起動しないでください(画面の通信が、この番号を前提にしているため)。
 
 | 対象 | ポート |
 |---|---|
@@ -47,20 +88,20 @@
 
 リポジトリの直下で、実行します。`healthy` になるまで、少し待ちます。
 
-```
+```bash
 docker compose up -d
 ```
 
 ### 2. バックエンド
 
-```
+```bash
 cd backend
 ./gradlew bootRun
 ```
 
 動作確認用の、テストデータ(タスク 12 件)を入れたいときは、`dev` プロファイルで起動します。タスクが空のときだけ、入ります。
 
-```
+```bash
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
@@ -68,7 +109,7 @@ cd backend
 
 別のターミナルで、実行します。
 
-```
+```bash
 cd frontend
 npm install      # 最初の 1 回と、ライブラリを足したときだけ
 npm run dev
@@ -80,11 +121,16 @@ npm run dev
 
 画面とサーバーを、`Ctrl + C` で終了し、データベースを止めます。データは、残ります。
 
-```
+```bash
 docker compose down
 ```
 
-## テストと検査
+## ✅ テストと検査
+
+<details>
+<summary><b>コマンドの一覧を開く</b></summary>
+
+<br>
 
 | 対象 | コマンド |
 |---|---|
@@ -98,11 +144,34 @@ docker compose down
 
 **Windows では、フロントエンドのコマンドを、Git Bash ではなく、PowerShell で実行してください。** Git Bash だと、パスの表記の違いで、テストが動かないことがあります。
 
-## データベースのバックアップ
+</details>
+
+<details>
+<summary><b>データベースのバックアップ</b></summary>
+
+<br>
 
 PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き出せます。詳しくは、[非機能要件](docs/requirements/non-functional.md)(リスク R-1)を参照してください。
 
-## ドキュメント
+</details>
+
+<details>
+<summary><b>フォルダの構成</b></summary>
+
+<br>
+
+| フォルダ | 内容 |
+|---|---|
+| `backend/` | バックエンド(Java + Spring Boot) |
+| `frontend/` | フロントエンド(React + TypeScript) |
+| `docs/` | 要件定義、API、プラン、開発ルール |
+| `prototype/` | 画面イメージ確認用の、最初のプロトタイプ(HTML / CSS / JavaScript。本番では使わない) |
+| `docker-compose.yml` | PostgreSQL の起動設定(ローカル開発専用) |
+| `.claude/` | Claude Code の設定(ルール、フック、スキル) |
+
+</details>
+
+## 📚 ドキュメント
 
 | 知りたいこと | 文書 |
 |---|---|
@@ -113,7 +182,7 @@ PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き�
 | 作業の計画と進み具合 | [プラン一覧](docs/plans/README.md) |
 | 作業の進め方(イシュー・ブランチ・PR) | [開発ルール](docs/development-workflow.md) |
 
-## 開発の進め方
+## 🔁 開発の進め方
 
 すべての作業を、次の順番で行います。`main` ブランチへの直接のコミットは、禁止です。
 
@@ -122,14 +191,3 @@ PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き�
 ```
 
 詳しくは、[開発ルール](docs/development-workflow.md)を参照してください。
-
-## フォルダの構成
-
-| フォルダ | 内容 |
-|---|---|
-| `backend/` | バックエンド(Java + Spring Boot) |
-| `frontend/` | フロントエンド(React + TypeScript) |
-| `docs/` | 要件定義、API、プラン、開発ルール |
-| `prototype/` | 画面イメージ確認用の、最初のプロトタイプ(HTML / CSS / JavaScript。本番では使わない) |
-| `docker-compose.yml` | PostgreSQL の起動設定(ローカル開発専用) |
-| `.claude/` | Claude Code の設定(ルール、フック、スキル) |
