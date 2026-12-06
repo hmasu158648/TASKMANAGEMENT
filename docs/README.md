@@ -26,6 +26,12 @@
 ## 基本設計(How:どう作るか)
 これから作成します(`docs/design/`)。予定:詳細ER図・テーブル定義(`database.md`)、バリデーションルール(`validation.md`)。API 仕様は、上の `docs/api/` にあります。
 
+## デプロイ(Deploy)
+
+| 文書 | 内容 |
+|---|---|
+| [AWS デプロイ入門ガイド](deploy/aws-deploy-guide.md) | AWS CLI と Terraform で、AWS に公開するための、初心者向けの解説と手順(下書き。まだ AWS には、何も作っていない) |
+
 ## 作業の計画(Plans)
 作業ごとの計画と進み具合は、[プラン一覧](plans/README.md)にあります。新しい作業を始める前に、読んでください。
 
