@@ -9,3 +9,10 @@
 # OS が自動で作るファイル
 .DS_Store
 Thumbs.db
+
+# Terraform(ステートには秘密の値が入ることがある)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

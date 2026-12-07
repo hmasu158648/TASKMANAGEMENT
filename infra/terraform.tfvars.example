@@ -1,0 +1,4 @@
+# このファイルを terraform.tfvars という名前でコピーして、自分の値に書き換える。
+# terraform.tfvars は、Git に入れない。
+# 自分の IP は、ブラウザで https://checkip.amazonaws.com を開くと分かる。
+my_ip_cidr = "203.0.113.10/32"
