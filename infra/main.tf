@@ -1,0 +1,148 @@
+terraform {
+  required_version = ">= 1.17"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "ap-northeast-1" # 東京
+
+  # 作る資源すべてに付ける目印(消し忘れを探しやすくする)
+  default_tags {
+    tags = {
+      Project = "taskapp"
+    }
+  }
+}
+
+# ---- ネットワーク ----
+
+# VPC: 自分専用のネットワーク
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
+  tags = { Name = "taskapp-vpc" }
+}
+
+# 公開サブネット: VPC の中の、インターネットに出られる区画
+resource "aws_subnet" "public" {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.0.1.0/24"
+  availability_zone       = "ap-northeast-1a"
+  map_public_ip_on_launch = true
+
+  tags = { Name = "taskapp-public" }
+}
+
+# インターネットゲートウェイ: インターネットへの出入口
+resource "aws_internet_gateway" "main" {
+  vpc_id = aws_vpc.main.id
+
+  tags = { Name = "taskapp-igw" }
+}
+
+# ルートテーブル: VPC の外への通信は、出入口に向ける
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.main.id
+  }
+
+  tags = { Name = "taskapp-public-rt" }
+}
+
+resource "aws_route_table_association" "public" {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.public.id
+}
+
+# ---- 通信の門番(セキュリティグループ) ----
+
+resource "aws_security_group" "app" {
+  name        = "taskapp-sg"
+  description = "SSH and HTTP from my IP only"
+  vpc_id      = aws_vpc.main.id
+
+  tags = { Name = "taskapp-sg" }
+}
+
+# 入口: 自分の IP からの SSH(22 番)だけ
+resource "aws_vpc_security_group_ingress_rule" "ssh" {
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = var.my_ip_cidr
+  from_port         = 22
+  to_port           = 22
+  ip_protocol       = "tcp"
+}
+
+# 入口: 自分の IP からの HTTP(80 番)だけ。画面と API は、nginx がこの番号で受ける
+resource "aws_vpc_security_group_ingress_rule" "http" {
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = var.my_ip_cidr
+  from_port         = 80
+  to_port           = 80
+  ip_protocol       = "tcp"
+}
+
+# 出口: すべて許可(ソフトの更新などのため)
+resource "aws_vpc_security_group_egress_rule" "all" {
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "-1"
+}
+
+# ---- サーバー(EC2) ----
+
+# 最新の Amazon Linux 2023 のイメージ番号を調べる
+data "aws_ssm_parameter" "al2023" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+}
+
+# SSH の公開鍵を AWS に登録する(秘密鍵は、PC から出さない)
+resource "aws_key_pair" "app" {
+  key_name   = "taskapp-key"
+  public_key = file(pathexpand(var.public_key_path))
+}
+
+resource "aws_instance" "app" {
+  ami                    = data.aws_ssm_parameter.al2023.insecure_value
+  instance_type          = "t3.micro"
+  subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.app.id]
+  key_name               = aws_key_pair.app.key_name
+
+  # 初回の起動時に、自動で実行する命令(cloud-init が実行する)
+  user_data = <<-EOT
+    #!/bin/bash
+    set -euxo pipefail
+    dnf install -y java-25-amazon-corretto-devel nodejs22 nodejs22-npm nginx
+    systemctl enable --now nginx
+  EOT
+
+  # user_data を変えたら、サーバーを作り直す(命令は初回の起動時にしか動かないため)
+  user_data_replace_on_change = true
+
+  # サーバー内の情報取得に、安全な方式(IMDSv2)を必須にする
+  metadata_options {
+    http_tokens = "required"
+  }
+
+  root_block_device {
+    volume_size = 8
+    volume_type = "gp3"
+    encrypted   = true
+  }
+
+  tags = { Name = "taskapp-ec2" }
+
+  depends_on = [aws_route_table_association.public]
+}

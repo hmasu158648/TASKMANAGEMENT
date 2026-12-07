@@ -20,6 +20,7 @@
 | [画面の改善](ui-improvements.md) | #89 / PR #90 | 完了 | 期限の強調と件数、色と見た目、使い勝手の改善。画面だけの変更 |
 | [README の装飾](readme-design.md) | #93 / PR #94 | 完了 | README を紹介ページ風にし、画面写真と構成図を追加した |
 | [AWS デプロイの解説書](aws-deploy-guide.md) | #95 / PR #96 | 完了 | AWS CLI と Terraform で、アプリを AWS に公開するための、初心者向けの解説と手順を、文書にまとめた(AWS には、何も作っていない)。実際の作業(段階 B 以降)は、別のイシューで進める |
+| [Terraform でネットワークと EC2(段階 1)](terraform-ec2.md) | #97 | 完了 | Terraform で VPC と EC2 1 台を作り、SSH で確認する。RDS とアプリのデプロイは、次の段階 |
 
 ## 書き方のルール
 - 設計に関わる作業(API、DB、画面との連携など)の計画は、この `docs/plans/` に、1 作業 1 ファイルで保存する。
