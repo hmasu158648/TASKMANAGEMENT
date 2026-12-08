@@ -124,7 +124,7 @@ resource "aws_instance" "app" {
   user_data = <<-EOT
     #!/bin/bash
     set -euxo pipefail
-    dnf install -y java-25-amazon-corretto-devel nodejs22 nodejs22-npm nginx
+    dnf install -y java-25-amazon-corretto-devel nodejs22 nodejs22-npm nginx postgresql17
     systemctl enable --now nginx
   EOT
 
@@ -145,4 +145,69 @@ resource "aws_instance" "app" {
   tags = { Name = "taskapp-ec2" }
 
   depends_on = [aws_route_table_association.public]
+}
+
+# ---- データベース(RDS) ----
+
+# 非公開サブネット: インターネットへの経路がない区画。RDS は、2 つの区画(場所)が必須
+resource "aws_subnet" "private" {
+  for_each = {
+    "ap-northeast-1a" = "10.0.11.0/24"
+    "ap-northeast-1c" = "10.0.12.0/24"
+  }
+
+  vpc_id            = aws_vpc.main.id
+  availability_zone = each.key
+  cidr_block        = each.value
+
+  tags = { Name = "taskapp-private-${each.key}" }
+}
+
+resource "aws_db_subnet_group" "main" {
+  name       = "taskapp-db-subnets"
+  subnet_ids = [for s in aws_subnet.private : s.id]
+}
+
+resource "aws_security_group" "db" {
+  name        = "taskapp-db-sg"
+  description = "PostgreSQL from app server only"
+  vpc_id      = aws_vpc.main.id
+
+  tags = { Name = "taskapp-db-sg" }
+}
+
+# 入口: EC2 のセキュリティグループからの 5432 番だけ(IP は指定しない)
+resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
+  security_group_id            = aws_security_group.db.id
+  referenced_security_group_id = aws_security_group.app.id
+  from_port                    = 5432
+  to_port                      = 5432
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_db_instance" "app" {
+  identifier        = "taskapp-db"
+  engine            = "postgres"
+  engine_version    = "17" # 手元の Docker と同じ系統
+  instance_class    = "db.t4g.micro"
+  allocated_storage = 20
+  storage_type      = "gp3"
+  storage_encrypted = true
+
+  db_name  = "taskmanagement"
+  username = "taskapp"
+  # パスワードは、AWS の保管庫(Secrets Manager)が自動で作る。コードに書かない
+  manage_master_user_password = true
+
+  db_subnet_group_name   = aws_db_subnet_group.main.name
+  vpc_security_group_ids = [aws_security_group.db.id]
+  publicly_accessible    = false
+  multi_az               = false
+
+  # 学習用の設定: バックアップを残さず、すぐ削除できる(削除すると、データも消える)
+  backup_retention_period = 0
+  skip_final_snapshot     = true
+  deletion_protection     = false
+
+  tags = { Name = "taskapp-db" }
 }
