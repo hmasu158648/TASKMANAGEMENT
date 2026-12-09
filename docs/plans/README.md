@@ -22,6 +22,7 @@
 | [AWS デプロイの解説書](aws-deploy-guide.md) | #95 / PR #96 | 完了 | AWS CLI と Terraform で、アプリを AWS に公開するための、初心者向けの解説と手順を、文書にまとめた(AWS には、何も作っていない)。実際の作業(段階 B 以降)は、別のイシューで進める |
 | [Terraform でネットワークと EC2(段階 1)](terraform-ec2.md) | #97 | 完了 | Terraform で VPC と EC2 1 台を作り、SSH で確認する。RDS とアプリのデプロイは、次の段階 |
 | [Terraform で RDS(段階 2)](terraform-rds.md) | #99 | 完了 | RDS(PostgreSQL)を非公開の区画に作り、EC2 からだけ接続できることを確認する |
+| [アプリを AWS にデプロイ(段階 3)](aws-deploy-app.md) | A: #101、B: #102 | 進行中 | 画面とバックエンドを EC2 に載せ、RDS につなぐ。インフラ(Terraform)とデプロイ手順で、PR を 2 つに分ける。テストデータは初回だけ入れる(2026-12-09) |
 
 ## 書き方のルール
 - 設計に関わる作業(API、DB、画面との連携など)の計画は、この `docs/plans/` に、1 作業 1 ファイルで保存する。
