@@ -45,6 +45,10 @@ lines = [
 if os.environ["PROFILE"] == "dev":
     # dev プロファイル: テストデータ(db/testdata)も、Flyway が適用する。初回だけ使う
     lines.append("SPRING_PROFILES_ACTIVE=dev")
+else:
+    # dev なしでは、適用済みのテストデータの SQL(繰り返し型)が、読み込み先に無い。
+    # Flyway は、これを「見つからない」と判断して、起動を止めるため、無視する設定を足す(コードは変えない)
+    lines.append("SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=repeatable:missing")
 print("\n".join(lines))
 ' > "$TMP"
 

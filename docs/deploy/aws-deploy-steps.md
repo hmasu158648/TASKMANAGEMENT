@@ -71,12 +71,13 @@ ssh -i $key ec2-user@$ip "sudo bash /tmp/out/remote-setup.sh '$arn' '$dbhost' ta
 ```
 (末尾の `dev` を付けないのが、切り替えです。)
 
+`dev` なしでは、適用済みのテストデータの SQL が、読み込み先にありません。Flyway は、これを「見つからない」と判断して、起動を止めます。そのため、スクリプトが、`SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=repeatable:missing`(見つからなくても無視する設定)を、**自動で**設定ファイルに書きます(コードは変えません)。実際に、AWS で、この設定が必要でした(2026-12-09)。
+
 ### 起動に失敗したとき
-適用済みのテストデータの SQL が「見つからない」という Flyway のエラーが出たら、次を実行して、もう一度、再起動します(コードは変えません)。
+ログを確認します。
 ```powershell
-ssh -i $key ec2-user@$ip "echo 'SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=repeatable:missing' | sudo tee -a /etc/taskapp.env > /dev/null && sudo systemctl restart taskapp"
+ssh -i $key ec2-user@$ip "sudo journalctl -u taskapp -n 30 --no-pager"
 ```
-**注意:** この行は、手順 7 を、もう一度実行すると、消えます(設定ファイルが作り直されるため)。必要なら、再度、足します。
 
 ### 「初回だけ」になっていることの確認
 1. 画面で、タスクを 1 件、削除する。
