@@ -16,3 +16,6 @@ Thumbs.db
 *.tfstate.*
 *.tfvars
 crash.log
+
+# デプロイ用の成果物(deploy/build.ps1 が作る)
+deploy/out/
