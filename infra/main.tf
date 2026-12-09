@@ -100,6 +100,42 @@ resource "aws_vpc_security_group_egress_rule" "all" {
   ip_protocol       = "-1"
 }
 
+# ---- EC2 に付ける権限(IAM ロール) ----
+
+# EC2 が「この DB のパスワード 1 件だけ」を、保管庫(Secrets Manager)から読めるようにする。
+# パスワードは、EC2 の中で取り出す。自分の PC・チャット・コードを通らない。
+resource "aws_iam_role" "app" {
+  name = "taskapp-ec2-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "read_db_secret" {
+  name = "taskapp-read-db-secret"
+  role = aws_iam_role.app.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = aws_db_instance.app.master_user_secret[0].secret_arn
+    }]
+  })
+}
+
+resource "aws_iam_instance_profile" "app" {
+  name = "taskapp-ec2-profile"
+  role = aws_iam_role.app.name
+}
+
 # ---- サーバー(EC2) ----
 
 # 最新の Amazon Linux 2023 のイメージ番号を調べる
@@ -119,12 +155,60 @@ resource "aws_instance" "app" {
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.app.id]
   key_name               = aws_key_pair.app.key_name
+  iam_instance_profile   = aws_iam_instance_profile.app.name
 
   # 初回の起動時に、自動で実行する命令(cloud-init が実行する)
   user_data = <<-EOT
     #!/bin/bash
     set -euxo pipefail
     dnf install -y java-25-amazon-corretto-devel nodejs22 nodejs22-npm nginx postgresql17
+
+    # アプリの置き場(jar と、画面のファイルを、ここに送る)
+    install -d -o ec2-user -g ec2-user -m 755 /opt/taskapp /opt/taskapp/frontend
+
+    # nginx: 画面は静的ファイルとして返し、/api/ だけバックエンド(8080)へ中継する
+    cat > /etc/nginx/conf.d/taskapp.conf <<'NGINX'
+    server {
+        listen 80 default_server;
+        server_name _;
+
+        root /opt/taskapp/frontend;
+        index index.html;
+
+        location /api/ {
+            proxy_pass http://127.0.0.1:8080;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+
+        location / {
+            try_files $uri /index.html;
+        }
+    }
+    NGINX
+
+    # バックエンドの起動設定(systemd)。設定値は /etc/taskapp.env から読む(パスワードもここ。コードには書かない)。
+    # jar が届くまでは起動しない(ConditionPathExists)。
+    cat > /etc/systemd/system/taskapp.service <<'UNIT'
+    [Unit]
+    Description=Task management backend
+    After=network-online.target
+    ConditionPathExists=/opt/taskapp/app.jar
+
+    [Service]
+    User=ec2-user
+    EnvironmentFile=-/etc/taskapp.env
+    ExecStart=/usr/bin/java -Xmx400m -jar /opt/taskapp/app.jar
+    Restart=on-failure
+    RestartSec=5
+
+    [Install]
+    WantedBy=multi-user.target
+    UNIT
+
+    systemctl daemon-reload
+    systemctl enable taskapp
+    nginx -t
     systemctl enable --now nginx
   EOT
 

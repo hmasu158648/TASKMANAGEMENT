@@ -8,6 +8,21 @@ output "ssh_command" {
   value       = "ssh -i $HOME\\.ssh\\taskapp ec2-user@${aws_instance.app.public_ip}"
 }
 
+output "app_url" {
+  description = "画面を開く URL(自分の IP からだけ開ける)"
+  value       = "http://${aws_instance.app.public_ip}/"
+}
+
+output "db_name" {
+  description = "DB の名前"
+  value       = aws_db_instance.app.db_name
+}
+
+output "db_username" {
+  description = "DB のユーザー名(パスワードは、保管庫にある)"
+  value       = aws_db_instance.app.username
+}
+
 output "db_host" {
   description = "RDS の接続先(EC2 からだけ接続できる)"
   value       = aws_db_instance.app.address
