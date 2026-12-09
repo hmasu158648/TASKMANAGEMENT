@@ -22,7 +22,7 @@ RDS は段階 2、アプリのデプロイは段階 3。画面と API は、後�
 6. 了承を得てから `terraform destroy`。インスタンスとディスクが残っていないことを確認
 
 ## 対象外
-- 解説ガイド(`docs/deploy/aws-deploy-guide.md`)の修正。講座の構成との食い違いは、別のイシューで直す。
+- 解説ガイド(`docs/deploy/aws-deploy-guide.md`。のちに削除し、[インフラ構成](../deploy/infrastructure.md)に置き換えた)の修正。講座の構成との食い違いは、別のイシューで直す。
 
 ## 進捗
 - [x] イシューとブランチ

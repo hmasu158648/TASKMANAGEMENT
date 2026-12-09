@@ -43,7 +43,7 @@ Java コースの StudentManagement の資源には、触らない。
 
 ## 料金と注意
 - 作っている間は、EC2・RDS・ディスク・公開 IP・Secrets Manager の料金がかかる(クレジット消費)。確認後すぐ削除すれば、少額の見込み。
-- 解説書 `docs/deploy/aws-deploy-guide.md` は「RDS は使わない」構成なので、この作業と食い違う。修正は別のイシューにする。
+- 解説書 `docs/deploy/aws-deploy-guide.md` は「RDS は使わない」構成なので、この作業と食い違う。修正は別のイシューにする。(のちに、ガイドを削除し、[インフラ構成](../deploy/infrastructure.md)に置き換えた。#105)
 - 講座で指定の構成(DB の種類など)がある場合は、承認の前に教えてほしい。
 
 ## 対象外

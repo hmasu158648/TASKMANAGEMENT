@@ -2,9 +2,10 @@
 
 | 項目 | 内容 |
 |---|---|
-| 版 | 0.11(下書き) |
-| 更新日 | 2026-12-02 |
+| 版 | 0.12(下書き) |
+| 更新日 | 2026-12-09 |
 | 状態 | レビュー待ち |
+| 変更点(v0.11 → v0.12) | AWS へのデプロイに使う技術(EC2・RDS・nginx、Terraform、デプロイ用スクリプト)を、「開発・運用の環境」に追加 |
 | 上位文書 | [要件定義書](requirements.md) |
 
 > **技術選定**とは、「どの技術で作るか」を、理由とともに決めることです。今回は、**スクールの講師から、次の技術を指定されました。**
@@ -57,6 +58,9 @@
 |---|---|---|
 | PostgreSQL の起動 | Docker Compose(リポジトリ直下の `docker-compose.yml`、イメージ `postgres:17`、データは名前付きボリューム `pgdata` に保存) | `docker compose up -d` で起動できる。PC に直接インストールする方法でも可(接続先は同じ localhost:5432) |
 | バックアップ | `pg_dump`(PostgreSQL の標準ツール) | データベースを、ファイルに書き出せる |
+| AWS 上の実行環境 | **EC2**(Amazon Linux 2023、小型 1 台)に、**nginx**(画面の配信と `/api` の中継)と Spring Boot(systemd で起動)を載せる。データベースは **RDS(PostgreSQL 17)** | 1 台構成で、部品が少なく、全体を理解しやすい。画面と API を同じ場所(80 番)に見せるので、CORS が不要。構成の詳細は、[インフラ構成](../deploy/infrastructure.md) |
+| インフラのコード化 | **Terraform**(`infra/`。AWS プロバイダー 6 系) | AWS の構成を、コードで管理し、同じ環境を何度でも作れる・まとめて消せる(消し忘れの課金を防ぐ) |
+| デプロイ | PC でビルドして、`scp` で EC2 に送る(`deploy/` のスクリプト) | EC2 は、メモリが小さく、ビルドに向かないため。パスワードは、Secrets Manager から EC2 の中で取り出す。手順は、[デプロイ手順](../deploy/aws-deploy-steps.md) |
 | バージョン管理 | Git + GitHub | すでに使っている |
 | 開発のときの通信 | Vite の開発サーバーから、Spring Boot の API へ中継する。**加えて、バックエンドに最小限の CORS 設定を入れている**(`backend/.../config/CorsConfig.java`) | 画面(例:5173 番)とサーバー(例:8080 番)を、別々に動かしながら開発できる。中継を使えば、CORS は不要だが、中継を使わず直接呼ぶ場合や、将来の公開に備えて、入れておく。許可するオリジンは、`app.cors.allowed-origins`(環境変数 `CORS_ALLOWED_ORIGINS`)で変えられ、既定は `http://localhost:5173`。許可するメソッドは、`GET`、`POST`、`PUT`、`PATCH`、`DELETE`(と事前確認の `OPTIONS`) |
 
