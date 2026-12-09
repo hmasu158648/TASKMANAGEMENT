@@ -18,7 +18,7 @@
 ---
 
 タスクを「カード」にして、「列」(未着手 / 進行中 / 完了)に並べて管理します。<br>
-現時点では、自分の PC(localhost)だけで動かしています。
+普段は、自分の PC(localhost)で動かします。AWS(EC2 + RDS)にも、デプロイできます(自分の IP からだけ、アクセスを許可)。
 
 > [!NOTE]
 > スクールの課題として、要件定義から、段階的に作っています。要件の全体は、[要件定義書](docs/requirements/requirements.md)にあります。
@@ -53,6 +53,23 @@ flowchart LR
     F -->|"REST API (JSON)"| B["サーバー<br>Spring Boot<br>:8080"]
     B -->|"JPA / Flyway"| D[("PostgreSQL<br>Docker<br>:5432")]
 ```
+
+### AWS 上の構成
+
+AWS では、1 台の EC2 に、画面とバックエンドを載せ、データベースは RDS に置きます。**入口は、自分の IP からだけ**です。
+
+```mermaid
+flowchart LR
+    U["🧑 ブラウザ<br>(自分の IP だけ)"] -->|"HTTP :80"| N
+    subgraph AWS["AWS(VPC)"]
+        subgraph EC2["EC2 1 台"]
+            N["nginx<br>画面 + /api の中継"] --> B["Spring Boot<br>127.0.0.1:8080"]
+        end
+        B -->|"5432<br>(EC2 からだけ)"| R[("RDS<br>PostgreSQL 17<br>非公開")]
+    end
+```
+
+環境は、Terraform(コードで AWS を作る道具)で作ります。使うときだけ作り、終わったら消します。詳しくは、[インフラ構成](docs/deploy/infrastructure.md)と[デプロイ手順](docs/deploy/aws-deploy-steps.md)にあります。
 
 ## 🛠 使っている技術
 
@@ -164,7 +181,9 @@ PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き�
 |---|---|
 | `backend/` | バックエンド(Java + Spring Boot) |
 | `frontend/` | フロントエンド(React + TypeScript) |
-| `docs/` | 要件定義、API、プラン、開発ルール |
+| `infra/` | AWS の構成(Terraform。VPC、EC2、RDS、権限) |
+| `deploy/` | AWS へのデプロイ用スクリプト(ビルド、EC2 の設定、入れ替え) |
+| `docs/` | 要件定義、API、デプロイ、プラン、開発ルール |
 | `prototype/` | 画面イメージ確認用の、最初のプロトタイプ(HTML / CSS / JavaScript。本番では使わない) |
 | `docker-compose.yml` | PostgreSQL の起動設定(ローカル開発専用) |
 | `.claude/` | Claude Code の設定(ルール、フック、スキル) |
@@ -179,6 +198,8 @@ PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き�
 | 何を作るか(機能、画面、データ) | [要件定義書](docs/requirements/requirements.md) |
 | 使う技術とバージョン | [技術選定](docs/requirements/tech-stack.md) |
 | API の使い方 | [タスク API](docs/api/tasks.md)、[列 API](docs/api/columns.md) |
+| AWS の構成と安全の方針 | [インフラ構成](docs/deploy/infrastructure.md) |
+| AWS へのデプロイの手順 | [デプロイ手順](docs/deploy/aws-deploy-steps.md) |
 | 作業の計画と進み具合 | [プラン一覧](docs/plans/README.md) |
 | 作業の進め方(イシュー・ブランチ・PR) | [開発ルール](docs/development-workflow.md) |
 

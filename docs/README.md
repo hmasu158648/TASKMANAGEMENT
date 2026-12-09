@@ -30,7 +30,8 @@
 
 | 文書 | 内容 |
 |---|---|
-| [AWS デプロイ入門ガイド](deploy/aws-deploy-guide.md) | AWS CLI と Terraform で、AWS に公開するための、初心者向けの解説と手順(下書き。まだ AWS には、何も作っていない) |
+| [インフラ構成](deploy/infrastructure.md) | AWS の構成図、部品の役割、安全の方針、フォルダ構成(`infra/`、`deploy/`)、運用の方針 |
+| [EC2 へのデプロイ手順](deploy/aws-deploy-steps.md) | ビルド、送付、初回だけテストデータを入れて起動、`dev` なしへの切り替え、確認 |
 
 ## 作業の計画(Plans)
 作業ごとの計画と進み具合は、[プラン一覧](plans/README.md)にあります。新しい作業を始める前に、読んでください。
