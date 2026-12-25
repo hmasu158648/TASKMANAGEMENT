@@ -31,6 +31,16 @@
 
 <p align="center"><sub>開発用のテストデータを表示したボード画面</sub></p>
 
+### 🎬 操作のデモ
+
+タスクの追加から、編集、ドラッグ&ドロップ、並び替え、絞り込み、削除までの、一連の操作です(約 1 分。自動で繰り返します)。
+
+<p align="center">
+  <img src="docs/images/demo.gif" alt="操作のデモ動画。タスクを追加して編集し、ドラッグ&ドロップで進行中・完了の列へ移し、優先度順・期限順の並び替え、期限切れの絞り込み、検索と優先度の絞り込みを行い、最後に確認してから削除する" width="900">
+</p>
+
+<p align="center"><sub>Playwright(ブラウザを自動で操作する道具)で、実際のアプリを操作して録画(<a href="docs/demo-recording.md">録画の手順</a>)</sub></p>
+
 ## ✨ 主な機能
 
 | 機能 | 内容 |
@@ -201,6 +211,7 @@ PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き�
 | AWS の構成と安全の方針 | [インフラ構成](docs/deploy/infrastructure.md) |
 | AWS へのデプロイの手順 | [デプロイ手順](docs/deploy/aws-deploy-steps.md) |
 | 作業の計画と進み具合 | [プラン一覧](docs/plans/README.md) |
+| デモ動画の録画のやり直し方 | [デモ動画の録画の手順](docs/demo-recording.md) |
 | 作業の進め方(イシュー・ブランチ・PR) | [開発ルール](docs/development-workflow.md) |
 
 ## 🔁 開発の進め方
