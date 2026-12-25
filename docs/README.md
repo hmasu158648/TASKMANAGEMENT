@@ -33,10 +33,12 @@
 | [インフラ構成](deploy/infrastructure.md) | AWS の構成図、部品の役割、安全の方針、フォルダ構成(`infra/`、`deploy/`)、運用の方針 |
 | [EC2 へのデプロイ手順](deploy/aws-deploy-steps.md) | ビルド、送付、初回だけテストデータを入れて起動、`dev` なしへの切り替え、確認 |
 
-## デモ動画
+## 開発とデモ動画
 
 | 文書 | 内容 |
 |---|---|
+| [開発の手引き](development.md) | テストと検査のコマンド、ポート、バックアップ、フォルダの構成 |
+| [開発ルール](development-workflow.md) | 作業の進め方(イシュー・ブランチ・PR) |
 | [デモ動画の録画の手順](demo-recording.md) | README に載せている GIF を、Playwright で録画し直す手順 |
 
 ## 作業の計画(Plans)
