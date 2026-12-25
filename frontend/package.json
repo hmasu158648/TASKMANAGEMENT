@@ -10,6 +10,7 @@
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "test": "vitest run",
+    "demo:record": "node demo/record-demo.mjs",
     "check": "npm run lint && npm run format:check && npm run build && npm run test",
     "preview": "vite preview"
   },
@@ -31,6 +32,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
+    "playwright": "1.66.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
