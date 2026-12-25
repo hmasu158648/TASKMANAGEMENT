@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# デモ動画の録画の途中のファイル(demo/record-demo.mjs が作る)
+demo/out
+__pycache__

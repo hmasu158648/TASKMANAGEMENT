@@ -5,6 +5,25 @@
 **期限・優先度・進み具合を、1 つの画面で、一目で把握する**<br>
 個人用のタスク管理アプリです。
 
+<img src="docs/images/demo.gif" alt="操作のデモ動画。タスクを追加して編集し、ドラッグ&ドロップで進行中・完了の列へ移し、優先度順・期限順の並び替え、期限切れの絞り込み、検索と優先度の絞り込みを行い、最後に確認してから削除する" width="900">
+
+約 1 分の動画で、できることを一通り見られます(くり返し再生します)。<br>
+画面の下の番号は、次の場面を表します。
+
+| 番号 | 場面 |
+|:---:|---|
+| ① | タスクを追加する(タイトルと期限) |
+| ② | カードを開いて編集する(説明と優先度) |
+| ③ | ドラッグ&ドロップで、「未着手」から「進行中」へ移す |
+| ④ | 同じ列の中で、順番を入れ替える |
+| ⑤ | 終わったカードを、「完了」へ移す |
+| ⑥ | 列ごとに、優先度順・期限順で並び替える |
+| ⑦ | 期限切れのタスクだけを表示する |
+| ⑧ | タイトルで検索し、優先度でも絞り込む |
+| ⑨ | 確認してから、削除する |
+
+<sub>見本のタスクを使い、Playwright(ブラウザを自動で操作する道具)で録画しています(<a href="docs/demo-recording.md">録画の手順</a>)</sub>
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0-6DB33F?logo=springboot&logoColor=white)
@@ -201,6 +220,7 @@ PostgreSQL の標準の道具 `pg_dump` で、データをファイルに書き�
 | AWS の構成と安全の方針 | [インフラ構成](docs/deploy/infrastructure.md) |
 | AWS へのデプロイの手順 | [デプロイ手順](docs/deploy/aws-deploy-steps.md) |
 | 作業の計画と進み具合 | [プラン一覧](docs/plans/README.md) |
+| デモ動画の録画のやり直し方 | [デモ動画の録画の手順](docs/demo-recording.md) |
 | 作業の進め方(イシュー・ブランチ・PR) | [開発ルール](docs/development-workflow.md) |
 
 ## 🔁 開発の進め方

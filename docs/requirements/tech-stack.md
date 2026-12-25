@@ -89,6 +89,7 @@
 | 画面のテスト | React Testing Library | 16.3.3(`^16.3.3`) | `package.json` |
 | コードの品質 | oxlint | 1.94.0 以上(`^1.94.0`) | `package.json` |
 | コードの品質 | Prettier | 3.10.1 以上(`^3.10.1`) | `package.json` |
+| デモ動画の録画 | Playwright | 1.66.1(固定) | `package.json` |
 | コードの品質 | SpotBugs(Gradle プラグイン) | 6.5.13 | `build.gradle` |
 | コードの品質 | Spotless(Gradle プラグイン) | 8.11.0 | `build.gradle` |
 
