@@ -13,7 +13,7 @@
 タスクが、テストデータ 12 件と一致しないときは、スクリプトは、何も変更せずに止まります。
 
 ## 必要なもの
-- [README の起動の手順](../README.md#-起動の手順)にある環境
+- [README の「手元で動かす」](../README.md#手元で動かす)にある環境
 - Python 3 と Pillow(画像を扱うライブラリ。`pip install pillow`)
 - Playwright 用のブラウザ。初回だけ、`frontend` フォルダで `npx playwright install chromium` を実行する
 
